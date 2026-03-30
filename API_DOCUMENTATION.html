@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travel Booking Backend API Documentation</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; background: #f9f9f9; }
+    h1, h2, h3 { color: #2c3e50; }
+    code, pre { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; }
+    .endpoint { margin-bottom: 2rem; }
+    .method { font-weight: bold; color: #2980b9; }
+    .protected { color: #e67e22; font-size: 0.95em; }
+    .example { background: #272822; color: #f8f8f2; padding: 1em; border-radius: 6px; margin: 1em 0; }
+  </style>
+</head>
+<body>
+  <h1>Travel Booking Backend API Documentation</h1>
+  <p>This documentation is for frontend developers and can be used as a reference or as commands for AI tools.</p>
+
+  <h2>Authentication</h2>
+  <div class="endpoint">
+    <span class="method">POST</span> <code>/auth/login</code>
+    <p>Login with email and password to receive a JWT token.</p>
+    <h4>Request Body</h4>
+    <pre>{
+  "email": "user@example.com",
+  "password": "yourpassword"
+}</pre>
+    <h4>Response</h4>
+    <pre>{
+  "success": true,
+  "message": "Login successful",
+  "data": {
+    "token": "JWT_TOKEN",
+    "user": { ...userFields }
+  }
+}</pre>
+    <div class="example">
+      curl --location 'http://localhost:5000/auth/login' \
+      --header 'Content-Type: application/json' \
+      --data-raw '{
+        "email": "user@example.com",
+        "password": "yourpassword"
+      }'
+    </div>
+  </div>
+
+  <h2>User Endpoints</h2>
+  <div class="endpoint">
+    <span class="method">POST</span> <code>/users</code>
+    <p>Create a new user (registration).</p>
+    <h4>Request Body</h4>
+    <pre>{
+  "name": "User Name",
+  "email": "user@example.com",
+  "password": "yourpassword"
+}</pre>
+    <h4>Response</h4>
+    <pre>{
+  "success": true,
+  "message": "User created successfully",
+  "data": { ...userFields }
+}</pre>
+    <div class="example">
+      curl --location 'http://localhost:5000/users' \
+      --header 'Content-Type: application/json' \
+      --data-raw '{
+        "name": "User Name",
+        "email": "user@example.com",
+        "password": "yourpassword"
+      }'
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <span class="method">GET</span> <code>/users</code> <span class="protected">(Protected, requires JWT)</span>
+    <p>Get all users. Requires Authorization header with Bearer token.</p>
+    <h4>Response</h4>
+    <pre>{
+  "success": true,
+  "message": "Users fetched successfully",
+  "meta": { ... },
+  "data": [ ...userList ]
+}</pre>
+    <div class="example">
+      curl --location 'http://localhost:5000/users' \
+      --header 'Content-Type: application/json' \
+      --header 'Authorization: Bearer JWT_TOKEN'
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <span class="method">GET</span> <code>/users/:id</code> <span class="protected">(Protected, requires JWT)</span>
+    <p>Get a user by ID.</p>
+    <div class="example">
+      curl --location 'http://localhost:5000/users/1' \
+      --header 'Content-Type: application/json' \
+      --header 'Authorization: Bearer JWT_TOKEN'
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <span class="method">PATCH</span> <code>/users/:id</code> <span class="protected">(Protected, requires JWT)</span>
+    <p>Update a user by ID.</p>
+    <h4>Request Body</h4>
+    <pre>{
+  "name": "New Name"
+}</pre>
+    <div class="example">
+      curl --location --request PATCH 'http://localhost:5000/users/1' \
+      --header 'Content-Type: application/json' \
+      --header 'Authorization: Bearer JWT_TOKEN' \
+      --data-raw '{
+        "name": "New Name"
+      }'
+    </div>
+  </div>
+
+  <div class="endpoint">
+    <span class="method">DELETE</span> <code>/users/:id</code> <span class="protected">(Protected, requires JWT)</span>
+    <p>Delete a user by ID.</p>
+    <div class="example">
+      curl --location --request DELETE 'http://localhost:5000/users/1' \
+      --header 'Content-Type: application/json' \
+      --header 'Authorization: Bearer JWT_TOKEN'
+    </div>
+  </div>
+
+  <h2>Quick Curl Commands</h2>
+  <ul>
+    <li><b>Login:</b>
+      <pre>curl --location 'http://localhost:5000/auth/login' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "email": "user@example.com",
+  "password": "yourpassword"
+}'</pre>
+    </li>
+    <li><b>Register:</b>
+      <pre>curl --location 'http://localhost:5000/users' \
+--header 'Content-Type: application/json' \
+--data-raw '{
+  "name": "User Name",
+  "email": "user@example.com",
+  "password": "yourpassword"
+}'</pre>
+    </li>
+    <li><b>Get All Users (protected):</b>
+      <pre>curl --location 'http://localhost:5000/users' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer JWT_TOKEN'</pre>
+    </li>
+    <li><b>Get User by ID (protected):</b>
+      <pre>curl --location 'http://localhost:5000/users/1' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer JWT_TOKEN'</pre>
+    </li>
+    <li><b>Update User by ID (protected):</b>
+      <pre>curl --location --request PATCH 'http://localhost:5000/users/1' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer JWT_TOKEN' \
+--data-raw '{
+  "name": "New Name"
+}'</pre>
+    </li>
+    <li><b>Delete User by ID (protected):</b>
+      <pre>curl --location --request DELETE 'http://localhost:5000/users/1' \
+--header 'Content-Type: application/json' \
+--header 'Authorization: Bearer JWT_TOKEN'</pre>
+    </li>
+  </ul>
+
+  <h2>General Notes</h2>
+  <ul>
+    <li>All protected endpoints require the <code>Authorization: Bearer JWT_TOKEN</code> header.</li>
+    <li>All responses follow the format: <code>{ success, message, data, meta?, error? }</code></li>
+    <li>Replace <code>JWT_TOKEN</code> with the token received from the login endpoint.</li>
+    <li>Use the provided curl commands as-is or adapt them for your frontend or AI tools.</li>
+  </ul>
+</body>
+</html>

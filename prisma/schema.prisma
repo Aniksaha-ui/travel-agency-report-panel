@@ -1,0 +1,679 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model account_history {
+  id                    BigInt                           @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id               Int                              @db.UnsignedInt
+  user_account_type     String?                          @db.VarChar(20)
+  user_account_no       String?                          @db.VarChar(20)
+  getaway               String                           @db.Char(20)
+  amount                Int
+  com_account_no        String?                          @db.VarChar(20)
+  transaction_reference String                           @db.VarChar(20)
+  transaction_type      account_history_transaction_type
+  purpose               String                           @db.VarChar(20)
+  tran_date             DateTime?                        @db.DateTime(0)
+  ip_address            String?                          @db.VarChar(20)
+}
+
+model blogs {
+  id              BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  title           String
+  slug            String       @unique(map: "blogs_slug_unique")
+  author          String?
+  publishDate     DateTime?    @db.Date
+  status          blogs_status @default(draft)
+  coverImage      String?      @db.Text
+  metaDescription String?      @db.Text
+  content         String?      @db.LongText
+  components_json String?      @db.LongText
+  created_at      DateTime?    @db.Timestamp(0)
+  updated_at      DateTime?    @db.Timestamp(0)
+}
+
+model booking_seats {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  booking_id BigInt    @db.UnsignedBigInt
+  seat_id    BigInt    @db.UnsignedBigInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([booking_id], map: "booking_seats_booking_id_index")
+  @@index([seat_id], map: "booking_seats_seat_id_index")
+}
+
+model bookings {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id          BigInt    @db.UnsignedBigInt
+  trip_id          BigInt?   @db.UnsignedBigInt
+  seat_ids         String?   @db.Text
+  status           String
+  booking_type     String
+  package_id       String?
+  hotel_booking_id String?
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+
+  @@index([trip_id], map: "bookings_trip_id_foreign")
+  @@index([user_id], map: "bookings_user_id_foreign")
+}
+
+model checkins {
+  id               BigInt          @id @default(autoincrement()) @db.UnsignedBigInt
+  hotel_booking_id BigInt          @db.UnsignedBigInt
+  check_in_time    DateTime?       @db.DateTime(0)
+  check_out_time   DateTime?       @db.DateTime(0)
+  status           checkins_status @default(pending)
+  created_at       DateTime?       @db.Timestamp(0)
+  updated_at       DateTime?       @db.Timestamp(0)
+
+  @@index([hotel_booking_id], map: "checkins_hotel_booking_id_foreign")
+}
+
+model company_accounts {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  account_name   String
+  account_number String
+  amount         Decimal   @db.Decimal(10, 2)
+  type           String
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+}
+
+model failed_jobs {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  connection String   @db.Text
+  queue      String   @db.Text
+  payload    String   @db.LongText
+  exception  String   @db.LongText
+  failed_at  DateTime @default(now()) @db.Timestamp(0)
+}
+
+model fy_report {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  fy_start       DateTime  @db.DateTime(0)
+  fy_end         DateTime? @db.DateTime(0)
+  payment_amount String?   @db.VarChar(20)
+  refund         String?   @db.VarChar(20)
+  costing        String?   @db.VarChar(20)
+}
+
+model guide_packages {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  guide_id   BigInt    @db.UnsignedBigInt
+  package_id BigInt    @db.UnsignedBigInt
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([guide_id], map: "guide_packages_guide_id_index")
+  @@index([package_id], map: "guide_packages_package_id_index")
+}
+
+model guide_performances {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  guide_id   BigInt    @db.UnsignedBigInt
+  package_id BigInt    @db.UnsignedBigInt
+  rating     Decimal?  @db.Decimal(3, 2)
+  feedback   String?   @db.Text
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([guide_id], map: "guide_performances_guide_id_index")
+  @@index([package_id], map: "guide_performances_package_id_index")
+}
+
+model guides {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id    BigInt    @db.UnsignedBigInt
+  bio        String
+  phone      String?
+  rating     String?
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+}
+
+model hotel_booking_invoices {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  hotel_booking_id BigInt    @db.UnsignedBigInt
+  invoice_number   String    @unique(map: "hotel_booking_invoices_invoice_number_unique")
+  issued_date      DateTime  @db.Date
+  total_amount     Decimal   @db.Decimal(10, 2)
+  created_at       DateTime? @db.Timestamp(0)
+  updated_at       DateTime? @db.Timestamp(0)
+
+  @@index([hotel_booking_id], map: "hotel_booking_invoices_hotel_booking_id_foreign")
+}
+
+model hotel_bookings {
+  id             BigInt                        @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        BigInt                        @db.UnsignedBigInt
+  hotel_id       BigInt                        @db.UnsignedBigInt
+  hotel_room_id  BigInt                        @db.UnsignedBigInt
+  check_in_date  DateTime                      @db.Date
+  check_out_date DateTime                      @db.Date
+  total_persons  Int
+  total_cost     Decimal                       @db.Decimal(10, 2)
+  booking_type   hotel_bookings_booking_type
+  payment_status hotel_bookings_payment_status @default(pending)
+  booking_status hotel_bookings_booking_status @default(confirmed)
+  created_at     DateTime?                     @db.Timestamp(0)
+  updated_at     DateTime?                     @db.Timestamp(0)
+
+  @@index([hotel_id], map: "hotel_bookings_hotel_id_foreign")
+  @@index([hotel_room_id], map: "hotel_bookings_hotel_room_id_foreign")
+  @@index([user_id], map: "hotel_bookings_user_id_foreign")
+}
+
+model hotel_package_assignments {
+  id         BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  hotel_id   BigInt @db.UnsignedBigInt
+  package_id BigInt @db.UnsignedBigInt
+
+  @@index([hotel_id], map: "hotel_package_assignments_hotel_id_foreign")
+  @@index([package_id], map: "hotel_package_assignments_package_id_foreign")
+}
+
+model hotel_photos {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  hotel_id   BigInt    @db.UnsignedBigInt
+  photo_url  String
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([hotel_id], map: "hotel_photos_hotel_id_foreign")
+}
+
+model hotel_room_availabilities {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  hotel_room_id   BigInt    @db.UnsignedBigInt
+  date            DateTime  @db.Date
+  available_rooms Int
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+
+  @@index([hotel_room_id], map: "hotel_room_availabilities_hotel_room_id_foreign")
+}
+
+model hotel_rooms {
+  id            BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  hotel_id      BigInt    @db.UnsignedBigInt
+  room_type_id  BigInt    @db.UnsignedBigInt
+  room_size     String?
+  max_occupancy Int
+  amenities     String?   @db.Text
+  total_rooms   Int
+  created_at    DateTime? @db.Timestamp(0)
+  updated_at    DateTime? @db.Timestamp(0)
+
+  @@index([hotel_id], map: "hotel_rooms_hotel_id_foreign")
+  @@index([room_type_id], map: "hotel_rooms_room_type_id_foreign")
+}
+
+model hotels {
+  id             BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  name           String
+  contact_number String?
+  email          String?
+  website        String?
+  location       String
+  star_rating    Int
+  city           String?
+  country        String?
+  address        String?
+  description    String?       @db.Text
+  facilities     String?       @db.Text
+  status         String        @default("0")
+  created_at     DateTime?     @db.Timestamp(0)
+  updated_at     DateTime?     @db.Timestamp(0)
+}
+
+model jobs {
+  id           BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  queue        String
+  payload      String @db.LongText
+  attempts     Int    @db.UnsignedTinyInt
+  reserved_at  Int?   @db.UnsignedInt
+  available_at Int    @db.UnsignedInt
+  created_at   Int    @db.UnsignedInt
+
+  @@index([queue], map: "jobs_queue_index")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model menu_items {
+  id               BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  title            String
+  path             String?
+  icon             String?
+  location         String       @default("main")
+  parent_id        BigInt?      @db.UnsignedBigInt
+  order            Int          @default(0)
+  roles            String?      @db.LongText
+  created_at       DateTime?    @db.Timestamp(0)
+  updated_at       DateTime?    @db.Timestamp(0)
+  menu_items       menu_items?  @relation("menu_itemsTomenu_items", fields: [parent_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "menu_items_parent_id_foreign")
+  other_menu_items menu_items[] @relation("menu_itemsTomenu_items")
+
+  @@index([parent_id], map: "menu_items_parent_id_foreign")
+}
+
+model migrations {
+  id        Int    @id @default(autoincrement()) @db.UnsignedInt
+  migration String
+  batch     Int
+}
+
+model monthly_daily_balance_reports {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  report_name  String    @db.VarChar(255)
+  file_path    String    @db.VarChar(255)
+  report_month DateTime  @db.Date
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+}
+
+model notifications {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  message    String
+  is_read    Boolean   @default(false)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+  trip_id    String?   @db.VarChar(20)
+  remarks    String?   @db.VarChar(20)
+}
+
+model package_booking_passengers {
+  id                 BigInt                          @id @default(autoincrement()) @db.UnsignedBigInt
+  package_booking_id BigInt                          @db.UnsignedBigInt
+  type               package_booking_passengers_type
+  created_at         DateTime?                       @db.Timestamp(0)
+  updated_at         DateTime?                       @db.Timestamp(0)
+
+  @@index([package_booking_id], map: "package_booking_passengers_package_booking_id_foreign")
+}
+
+model package_bookings {
+  id             BigInt                          @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        BigInt                          @db.UnsignedBigInt
+  package_id     BigInt                          @db.UnsignedBigInt
+  trip_id        BigInt                          @db.UnsignedBigInt
+  total_adult    Int
+  total_child    Int                             @default(0)
+  total_cost     Decimal                         @db.Decimal(10, 2)
+  booking_id     BigInt?                         @db.UnsignedBigInt
+  payment_status package_bookings_payment_status @default(pending)
+  created_at     DateTime?                       @db.Timestamp(0)
+  updated_at     DateTime?                       @db.Timestamp(0)
+
+  @@index([booking_id], map: "package_bookings_booking_id_foreign")
+  @@index([package_id], map: "package_bookings_package_id_foreign")
+  @@index([trip_id], map: "package_bookings_trip_id_foreign")
+  @@index([user_id], map: "package_bookings_user_id_foreign")
+}
+
+model package_exclusions {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  package_id BigInt    @db.UnsignedBigInt
+  item_name  String
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([package_id], map: "package_exclusions_package_id_foreign")
+}
+
+model package_inclusions {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  package_id BigInt    @db.UnsignedBigInt
+  item_name  String
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([package_id], map: "package_inclusions_package_id_foreign")
+}
+
+model packages {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name           String
+  description    String?   @db.Text
+  trip_id        BigInt    @db.UnsignedBigInt
+  includes_meal  Int       @default(0)
+  includes_hotel Int       @default(0)
+  includes_bus   Int       @default(0)
+  image          String?
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+
+  @@index([trip_id], map: "packages_trip_id_foreign")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model password_resets {
+  email      String
+  token      String
+  created_at DateTime? @db.Timestamp(0)
+
+  @@index([email], map: "password_resets_email_index")
+  @@ignore
+}
+
+model payment_method_config {
+  id             BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  payment_for    String @db.VarChar(20)
+  online_payment Int
+}
+
+model payments {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  booking_id     BigInt    @db.UnsignedBigInt
+  amount         Decimal   @db.Decimal(10, 2)
+  payment_method String
+  bkash          String?   @db.VarChar(50)
+  nagad          String?   @db.VarChar(50)
+  card           String?   @db.VarChar(50)
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+
+  @@index([booking_id], map: "payments_booking_id_foreign")
+}
+
+model personal_access_tokens {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  tokenable_type String
+  tokenable_id   BigInt    @db.UnsignedBigInt
+  name           String
+  token          String    @unique(map: "personal_access_tokens_token_unique") @db.VarChar(64)
+  abilities      String?   @db.Text
+  last_used_at   DateTime? @db.Timestamp(0)
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+
+  @@index([tokenable_type, tokenable_id], map: "personal_access_tokens_tokenable_type_tokenable_id_index")
+}
+
+model price_packages {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  package_id  BigInt    @db.UnsignedBigInt
+  adult_price Decimal   @db.Decimal(10, 2)
+  child_price Decimal   @db.Decimal(10, 2)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+
+  @@index([package_id], map: "price_packages_package_id_foreign")
+}
+
+model query_logs {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  request_id String    @db.Char(36)
+  controller String?   @db.Text
+  route      String?
+  sql        String    @db.Text
+  bindings   String?   @db.LongText
+  time_ms    Decimal   @db.Decimal(8, 2)
+  connection String    @db.VarChar(50)
+  url        String
+  method     String    @db.VarChar(10)
+  user_id    BigInt?   @db.UnsignedBigInt
+  is_slow    Boolean   @default(false)
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([is_slow], map: "query_logs_is_slow_index")
+  @@index([request_id], map: "query_logs_request_id_index")
+  @@index([user_id], map: "query_logs_user_id_index")
+}
+
+model refunds {
+  id         BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  booking_id BigInt    @db.UnsignedBigInt
+  amount     Decimal   @db.Decimal(10, 2)
+  reason     String?
+  status     String    @default("pending")
+  created_at DateTime? @db.Timestamp(0)
+  updated_at DateTime? @db.Timestamp(0)
+
+  @@index([booking_id], map: "refunds_booking_id_foreign")
+}
+
+model room_prices {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  hotel_room_id   BigInt    @db.UnsignedBigInt
+  season_start    DateTime  @db.Date
+  season_end      DateTime  @db.Date
+  price_per_night Decimal   @db.Decimal(10, 2)
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+
+  @@index([hotel_room_id], map: "room_prices_hotel_room_id_foreign")
+}
+
+model room_types {
+  id        BigInt @id @default(autoincrement()) @db.UnsignedBigInt
+  type_name String
+}
+
+model routes {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  origin      String    @db.VarChar(100)
+  destination String    @db.VarChar(100)
+  route_name  String    @db.VarChar(100)
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+}
+
+model seat_availablities {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  seat_id      BigInt    @db.UnsignedBigInt
+  trip_id      BigInt    @db.UnsignedBigInt
+  is_available Boolean   @default(true)
+  created_at   DateTime? @db.Timestamp(0)
+  updated_at   DateTime? @db.Timestamp(0)
+
+  @@index([seat_id], map: "seat_availablities_seat_id_foreign")
+  @@index([trip_id], map: "seat_availablities_trip_id_foreign")
+}
+
+model seats {
+  id           BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  vehicle_id   BigInt           @db.UnsignedBigInt
+  seat_number  String           @db.VarChar(10)
+  seat_class   seats_seat_class
+  seat_type    seats_seat_type
+  is_available Int              @default(0)
+  created_at   DateTime?        @db.Timestamp(0)
+  updated_at   DateTime?        @db.Timestamp(0)
+
+  @@index([vehicle_id], map: "seats_vehicle_id_foreign")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model tickets {
+  id              BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  title           String
+  description     String
+  remarks         String?
+  resolved_by     BigInt?
+  generate_by     BigInt
+  attachment      String?
+  resloved_status Int       @default(0) @db.TinyInt
+  status          String    @default("0")
+  created_at      DateTime? @db.Timestamp(0)
+  updated_at      DateTime? @db.Timestamp(0)
+}
+
+model transactions {
+  id                    BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  payment_id            BigInt    @db.UnsignedBigInt
+  transaction_reference String
+  val_id                String?   @db.VarChar(20)
+  store_amount          String?   @db.VarChar(20)
+  bank_tran_id          String?   @db.VarChar(20)
+  card_type             String?   @db.VarChar(20)
+  card_brand            String?   @db.VarChar(20)
+  risk_title            String?   @db.VarChar(20)
+  settlement_status     String?   @db.VarChar(20)
+  bank_approval_id      String?   @db.VarChar(20)
+  cus_name              String?   @db.VarChar(20)
+  cus_email             String?   @db.VarChar(20)
+  created_at            DateTime? @db.Timestamp(0)
+  updated_at            DateTime? @db.Timestamp(0)
+  settled_amount        String?   @db.VarChar(20)
+  customer_paid_amount  String?   @db.VarChar(20)
+  bank_transaction_id   String?   @db.VarChar(20)
+  customer_name         String?   @db.VarChar(20)
+  customer_email        String?   @db.VarChar(20)
+
+  @@index([payment_id], map: "transactions_payment_id_foreign")
+}
+
+model trip_package_costings {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  trip_id     BigInt?   @db.UnsignedBigInt
+  package_id  BigInt?   @db.UnsignedBigInt
+  guide_id    BigInt?   @db.UnsignedBigInt
+  cost_type   String
+  cost_amount Decimal   @db.Decimal(10, 2)
+  description String?   @db.Text
+  attachment  String?
+  created_at  DateTime? @db.Timestamp(0)
+  updated_at  DateTime? @db.Timestamp(0)
+
+  @@index([package_id], map: "trip_package_costings_package_id_foreign")
+  @@index([trip_id], map: "trip_package_costings_trip_id_foreign")
+}
+
+model trips {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  vehicle_id     BigInt    @db.UnsignedBigInt
+  route_id       BigInt    @db.UnsignedBigInt
+  trip_name      String
+  departure_time DateTime  @db.DateTime(0)
+  arrival_time   DateTime  @db.DateTime(0)
+  departure_at   String?
+  arrival_at     String?
+  price          Decimal   @db.Decimal(8, 2)
+  is_active      Boolean   @default(true)
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
+  status         String?   @db.VarChar(50)
+  description    String?   @db.Text
+  image          String?   @db.VarChar(255)
+
+  @@index([route_id], map: "trips_route_id_foreign")
+  @@index([vehicle_id], map: "trips_vehicle_id_foreign")
+}
+
+model user_notification_bell {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        BigInt    @db.UnsignedBigInt
+  title          String    @db.VarChar(255)
+  content        String    @db.Text
+  schedule_start DateTime? @db.DateTime(0)
+  schedule_end   DateTime? @db.DateTime(0)
+  status         String    @default("active") @db.VarChar(50)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+  updated_at     DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model users {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  name              String
+  email             String    @unique(map: "users_email_unique")
+  email_verified_at DateTime? @db.Timestamp(0)
+  password          String
+  role              String
+  remember_token    String?   @db.VarChar(100)
+  created_at        DateTime? @db.Timestamp(0)
+  updated_at        DateTime? @db.Timestamp(0)
+}
+
+model vehicle_trip_trackings {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  trip_id           String
+  vehicle_id        String
+  travel_start_date DateTime  @db.Date
+  travel_end_date   DateTime  @db.Date
+  created_at        DateTime? @db.Timestamp(0)
+  updated_at        DateTime? @db.Timestamp(0)
+}
+
+model vehicles {
+  id           BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  vehicle_type vehicles_vehicle_type
+  vehicle_name String                @db.VarChar(100)
+  total_seats  Int
+  route_id     BigInt                @db.UnsignedBigInt
+  created_at   DateTime?             @db.Timestamp(0)
+  updated_at   DateTime?             @db.Timestamp(0)
+
+  @@index([route_id], map: "vehicles_route_id_foreign")
+}
+
+enum vehicles_vehicle_type {
+  flight
+  bus
+  train
+}
+
+enum package_booking_passengers_type {
+  adult
+  child
+}
+
+enum seats_seat_class {
+  economy
+  business
+  first_class
+}
+
+enum checkins_status {
+  pending
+  checked_in
+  checked_out
+}
+
+enum seats_seat_type {
+  window
+  aisle
+  middle
+}
+
+enum blogs_status {
+  draft
+  published
+  archived
+}
+
+enum account_history_transaction_type {
+  c
+  d
+}
+
+enum hotel_bookings_booking_type {
+  direct
+  package
+}
+
+enum package_bookings_payment_status {
+  pending
+  paid
+  cancelled
+}
+
+enum hotel_bookings_payment_status {
+  pending
+  paid
+  cancelled
+}
+
+enum hotel_bookings_booking_status {
+  confirmed
+  cancelled
+  checked_in
+  checked_out
+}
