@@ -1,6 +1,9 @@
 import { prisma } from "../../prisma/prisma.client.js";
 import { USER_ROLES } from "../../constants/index.js";
 import { IUser, TUserCreate, TUserUpdate } from "./user.types.js";
+import bcrypt from "bcryptjs";
+import { MESSAGES } from "../../constants/message.js";
+import serializeData from "../../utils/serializeData.js";
 
 export type TUserQuery = {
   page?: number;
@@ -8,16 +11,43 @@ export type TUserQuery = {
   search?: string;
 };
 
+const buildHttpError = (statusCode: number, message: string, code: string) => {
+  const error = new Error(message) as Error & {
+    statusCode: number;
+    code: string;
+  };
+
+  error.statusCode = statusCode;
+  error.code = code;
+
+  return error;
+};
+
+const toPublicUser = (user: Record<string, unknown>) => {
+  const { password: _password, remember_token: _rememberToken, ...safeUser } = user;
+  return serializeData(safeUser) as unknown as IUser;
+};
+
 export const UserService = {
   createUser: async (data: TUserCreate): Promise<IUser> => {
+    const existingUser = await prisma.users.findUnique({
+      where: { email: data.email },
+      select: { id: true },
+    });
+
+    if (existingUser) {
+      throw buildHttpError(409, MESSAGES.EMAIL_ALREADY_EXISTS, "EMAIL_ALREADY_EXISTS");
+    }
+
+    const hashedPassword = await bcrypt.hash(data.password || "password123", 10);
     const user = await prisma.users.create({
       data: {
         ...data,
-        password: data.password || "password123",
+        password: hashedPassword,
         role: data.role || USER_ROLES.USER,
       } as any,
     });
-    return { ...user, id: Number(user.id) } as IUser;
+    return toPublicUser(user);
   },
 
   getAllUsers: async (query: TUserQuery) => {
@@ -53,7 +83,7 @@ export const UserService = {
         total,
         totalPage,
       },
-      data: users.map((u) => ({ ...u, id: Number(u.id) })) as IUser[],
+      data: users.map((user) => toPublicUser(user)),
     };
   },
 
@@ -62,12 +92,9 @@ export const UserService = {
       where: { id: BigInt(id) },
     });
     if (!user) {
-      const error = new Error("User not found") as any;
-      error.statusCode = 404;
-      error.code = "NOT_FOUND";
-      throw error;
+      throw buildHttpError(404, MESSAGES.USER_NOT_FOUND, "NOT_FOUND");
     }
-    return { ...user, id: Number(user.id) } as IUser;
+    return toPublicUser(user);
   },
 
   getUserByEmail: async (email: string): Promise<IUser | null> => {
@@ -75,19 +102,36 @@ export const UserService = {
       where: { email },
     });
     if (!user) return null;
-    return { ...user, id: Number(user.id) } as IUser;
+    return serializeData(user) as unknown as IUser;
   },
 
   updateUser: async (id: number, data: TUserUpdate): Promise<IUser> => {
     await UserService.getUserById(id);
 
+    const payload: TUserUpdate = { ...data };
+
+    if (payload.email) {
+      const existingUser = await prisma.users.findUnique({
+        where: { email: payload.email },
+        select: { id: true },
+      });
+
+      if (existingUser && Number(existingUser.id) !== id) {
+        throw buildHttpError(409, MESSAGES.EMAIL_ALREADY_EXISTS, "EMAIL_ALREADY_EXISTS");
+      }
+    }
+
+    if (payload.password) {
+      payload.password = await bcrypt.hash(payload.password, 10);
+    }
+
     const user = await prisma.users.update({
       where: { id: BigInt(id) },
       data: {
-        ...data,
+        ...payload,
       } as any,
     });
-    return { ...user, id: Number(user.id) } as IUser;
+    return toPublicUser(user);
   },
 
   deleteUser: async (id: number): Promise<void> => {

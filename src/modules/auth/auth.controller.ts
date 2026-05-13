@@ -9,6 +9,7 @@ import { TResponse } from "../../types/index.js";
 import { MESSAGES } from "../../constants/message.js";
 import { TLoginPayload } from "./auth.types.js";
 import { loginValidationSchema } from "./auth.validation.js";
+import type { SignOptions } from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET || "your_jwt_secret";
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || "1d";
@@ -19,6 +20,7 @@ export const AuthController = {
     if (!email || !password) {
       return sendResponse(res, {
         success: false,
+        statusCode: 400,
         message: MESSAGES.EMAIL_PASSWORD_REQUIRED,
         data: null,
         error: "Missing credentials",
@@ -28,6 +30,7 @@ export const AuthController = {
     if (!user) {
       return sendResponse(res, {
         success: false,
+        statusCode: 404,
         message: MESSAGES.USER_NOT_FOUND,
         data: null,
         error: MESSAGES.USER_NOT_FOUND,
@@ -37,14 +40,19 @@ export const AuthController = {
     if (!isPasswordMatch) {
       return sendResponse(res, {
         success: false,
+        statusCode: 401,
         message: MESSAGES.INVALID_CREDENTIALS,
         data: null,
         error: MESSAGES.INVALID_CREDENTIALS,
       } as TResponse<null>);
     }
-    const token = jwt.sign({ id: user.id, email: user.email, role: user.role }, JWT_SECRET, {
-      expiresIn: JWT_EXPIRES_IN,
-    });
+    const token = jwt.sign(
+      { id: user.id, email: user.email, role: user.role },
+      JWT_SECRET,
+      {
+        expiresIn: JWT_EXPIRES_IN as SignOptions["expiresIn"],
+      },
+    );
     sendResponse(res, {
       success: true,
       message: MESSAGES.LOGIN_SUCCESS,

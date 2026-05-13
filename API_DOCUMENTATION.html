@@ -1,182 +1,1252 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Travel Booking Backend API Documentation</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense Tracking SaaS API Documentation</title>
   <style>
-    body { font-family: Arial, sans-serif; margin: 2rem; background: #f9f9f9; }
-    h1, h2, h3 { color: #2c3e50; }
-    code, pre { background: #f4f4f4; padding: 2px 6px; border-radius: 4px; }
-    .endpoint { margin-bottom: 2rem; }
-    .method { font-weight: bold; color: #2980b9; }
-    .protected { color: #e67e22; font-size: 0.95em; }
-    .example { background: #272822; color: #f8f8f2; padding: 1em; border-radius: 6px; margin: 1em 0; }
+    :root {
+      --bg: #f4f6f8;
+      --surface: #ffffff;
+      --text: #1f2933;
+      --muted: #52606d;
+      --line: #d9e2ec;
+      --primary: #0f766e;
+      --primary-soft: #d6f5f1;
+      --accent: #b45309;
+      --danger: #b91c1c;
+      --code: #0f172a;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 2rem;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(180deg, #eef4f7 0%, #f8fafc 100%);
+      color: var(--text);
+      line-height: 1.55;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+
+    .hero, .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.06);
+    }
+
+    .hero {
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero h1 {
+      margin: 0 0 0.4rem;
+      font-size: 2.2rem;
+      color: #102a43;
+    }
+
+    .hero p {
+      margin: 0.25rem 0;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    .card {
+      padding: 1.4rem 1.5rem;
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #102a43;
+      font-size: 1.35rem;
+    }
+
+    h3 {
+      margin-bottom: 0.5rem;
+      color: #243b53;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      margin-right: 0.4rem;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .badge.warn {
+      background: #fff1d6;
+      color: var(--accent);
+    }
+
+    .badge.danger {
+      background: #fee2e2;
+      color: var(--danger);
+    }
+
+    code, pre {
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    pre {
+      margin: 0.75rem 0 0;
+      background: var(--code);
+      color: #e5edf5;
+      padding: 1rem;
+      border-radius: 14px;
+      overflow: auto;
+      font-size: 0.92rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.8rem;
+      font-size: 0.94rem;
+    }
+
+    th, td {
+      border: 1px solid var(--line);
+      padding: 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f8fafc;
+      color: #243b53;
+    }
+
+    .method {
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .method.get { color: #1d4ed8; }
+    .method.post { color: #047857; }
+    .method.patch { color: #b45309; }
+    .method.delete { color: #b91c1c; }
+
+    ul {
+      margin: 0.5rem 0 0;
+      padding-left: 1.1rem;
+    }
+
+    .small {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1rem;
+    }
+
+    details {
+      margin-top: 1rem;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #f8fafc;
+      overflow: hidden;
+    }
+
+    summary {
+      cursor: pointer;
+      padding: 0.95rem 1rem;
+      font-weight: 700;
+      color: #102a43;
+      list-style: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details > pre {
+      margin: 0;
+      border-radius: 0;
+      border-top: 1px solid var(--line);
+    }
   </style>
 </head>
 <body>
-  <h1>Travel Booking Backend API Documentation</h1>
-  <p>This documentation is for frontend developers and can be used as a reference or as commands for AI tools.</p>
+  <div class="container">
+    <section class="hero">
+      <h1>Expense Tracking SaaS API</h1>
+      <p>Base URL: <code>http://localhost:5000</code></p>
+      <p>This backend keeps the existing JWT authentication system and adds a complete expense tracking, reporting, AI insight, subscription, family/group, business, and admin API surface.</p>
+      <p>
+        <span class="badge">JWT Protected</span>
+        <span class="badge warn">Admin routes require <code>admin</code> or <code>business_admin</code></span>
+        <span class="badge warn">Business approval routes allow <code>manager</code> too</span>
+      </p>
+    </section>
 
-  <h2>Authentication</h2>
-  <div class="endpoint">
-    <span class="method">POST</span> <code>/auth/login</code>
-    <p>Login with email and password to receive a JWT token.</p>
-    <h4>Request Body</h4>
-    <pre>{
-  "email": "user@example.com",
-  "password": "yourpassword"
-}</pre>
-    <h4>Response</h4>
-    <pre>{
+    <section class="card">
+      <h2>Response Format</h2>
+      <p>All endpoints use the same envelope:</p>
+      <pre>{
   "success": true,
-  "message": "Login successful",
-  "data": {
-    "token": "JWT_TOKEN",
-    "user": { ...userFields }
-  }
+  "message": "Operation successful",
+  "meta": null,
+  "data": {},
+  "error": null
 }</pre>
-    <div class="example">
-      curl --location 'http://localhost:5000/auth/login' \
-      --header 'Content-Type: application/json' \
-      --data-raw '{
-        "email": "user@example.com",
-        "password": "yourpassword"
-      }'
-    </div>
-  </div>
+      <p class="small">Protected requests must include <code>Authorization: Bearer JWT_TOKEN</code>.</p>
+    </section>
 
-  <h2>User Endpoints</h2>
-  <div class="endpoint">
-    <span class="method">POST</span> <code>/users</code>
-    <p>Create a new user (registration).</p>
-    <h4>Request Body</h4>
-    <pre>{
-  "name": "User Name",
+    <section class="card">
+      <h2>Normalized Database Design</h2>
+      <div class="two-col">
+        <div>
+          <h3>Core finance domain</h3>
+          <ul>
+            <li><code>users</code> stays unchanged for auth.</li>
+            <li><code>wallets</code> stores cash, bank, card, and mobile wallet accounts.</li>
+            <li><code>currencies</code> normalizes currency definitions.</li>
+            <li><code>categories</code> supports global or user-specific income/expense categories with hierarchy.</li>
+            <li><code>payment_methods</code> normalizes payment rails.</li>
+            <li><code>expense_transactions</code> stores income, expense, transfer, and reimbursement events.</li>
+            <li><code>transaction_attachments</code> and <code>transaction_tags</code> remove file/tag repetition.</li>
+            <li><code>budgets</code>, <code>recurring_transactions</code>, <code>bill_reminders</code>, and <code>saving_goals</code> keep planning data separate from raw transactions.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>SaaS and business domain</h3>
+          <ul>
+            <li><code>plans</code>, <code>user_subscriptions</code>, <code>subscription_payments</code>, and <code>coupons</code> handle monetization.</li>
+            <li><code>groups</code>, <code>group_members</code>, <code>shared_budgets</code>, and <code>split_expenses</code> support family and shared usage.</li>
+            <li><code>ai_insights</code>, <code>expense_notifications</code>, <code>support_tickets</code>, and <code>usage_events</code> support product intelligence and SaaS ops.</li>
+            <li><code>departments</code>, <code>company_policies</code>, <code>expense_claims</code>, <code>claim_approvals</code>, <code>reimbursements</code>, and <code>accounting_integrations</code> cover business workflows.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Authentication And Users</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Access</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method post">POST</span></td><td><code>/auth/login</code></td><td>Public</td><td>Login with email and password and receive JWT.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/users</code></td><td>Public</td><td>Create user / registration.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/users</code></td><td>JWT</td><td>List users.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/users/:id</code></td><td>JWT</td><td>Get user profile.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/users/:id</code></td><td>JWT</td><td>Update user. Passwords are hashed before storage.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/users/:id</code></td><td>JWT</td><td>Delete user.</td></tr>
+        </tbody>
+      </table>
+      <pre>{
   "email": "user@example.com",
   "password": "yourpassword"
 }</pre>
-    <h4>Response</h4>
-    <pre>{
-  "success": true,
-  "message": "User created successfully",
-  "data": { ...userFields }
+    </section>
+
+    <section class="card">
+      <h2>Expense Setup And Reference</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/bootstrap</code></td><td>Create starter categories, tags, and optional first wallet. Ensures active plan exists.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/dashboard</code></td><td>Smart dashboard summary.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/currencies</code></td><td>Available currencies.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/plans</code></td><td>Subscription plans.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/coupons</code></td><td>Coupons list.</td></tr>
+        </tbody>
+      </table>
+      <pre>{
+  "walletName": "Main Cash",
+  "currencyCode": "BDT"
 }</pre>
-    <div class="example">
-      curl --location 'http://localhost:5000/users' \
-      --header 'Content-Type: application/json' \
-      --data-raw '{
-        "name": "User Name",
-        "email": "user@example.com",
-        "password": "yourpassword"
-      }'
-    </div>
-  </div>
+    </section>
 
-  <div class="endpoint">
-    <span class="method">GET</span> <code>/users</code> <span class="protected">(Protected, requires JWT)</span>
-    <p>Get all users. Requires Authorization header with Bearer token.</p>
-    <h4>Response</h4>
-    <pre>{
-  "success": true,
-  "message": "Users fetched successfully",
-  "meta": { ... },
-  "data": [ ...userList ]
+    <section class="card">
+      <h2>Core Daily Expense APIs</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/wallets</code></td><td>List wallets/accounts.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/wallets</code></td><td>Create wallet.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/wallets/:id</code></td><td>Update wallet.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/expenses/wallets/:id</code></td><td>Delete wallet if unused.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/categories</code></td><td>List income/expense categories, including global and user-specific.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/categories</code></td><td>Create custom category.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/categories/:id</code></td><td>Update custom category.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/expenses/categories/:id</code></td><td>Delete custom category if unused.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/payment-methods</code></td><td>List payment methods.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/payment-methods</code></td><td>Create payment method.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/payment-methods/:id</code></td><td>Update payment method.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/expenses/payment-methods/:id</code></td><td>Delete payment method if unused.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/tags</code></td><td>List tags.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/tags</code></td><td>Create tag.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/tags/:id</code></td><td>Update tag.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/expenses/tags/:id</code></td><td>Delete tag.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/transactions</code></td><td>List/search/filter transactions. Supports month, year, startDate, endDate, search, walletId, categoryId, paymentMethodId, tagId, minAmount, maxAmount, transactionType.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/transactions</code></td><td>Create income/expense/transfer/reimbursement entry with attachments and tags.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/transactions/:id</code></td><td>Update transaction.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/expenses/transactions/:id</code></td><td>Delete transaction and recalculate wallet/budget balances.</td></tr>
+        </tbody>
+      </table>
+      <pre>{
+  "walletId": 1,
+  "categoryId": 3,
+  "paymentMethodId": 2,
+  "currencyId": 1,
+  "transactionType": "expense",
+  "amount": 850,
+  "transactionDate": "2026-05-10T09:30:00.000Z",
+  "note": "Family grocery shopping",
+  "merchantName": "Agora",
+  "location": "Dhaka",
+  "isTaxRelated": false,
+  "tagIds": [1, 3],
+  "attachments": [
+    {
+      "fileUrl": "https://cdn.example.com/receipt-1.jpg",
+      "fileName": "receipt-1.jpg",
+      "fileType": "image/jpeg",
+      "fileSize": 184320
+    }
+  ]
 }</pre>
-    <div class="example">
-      curl --location 'http://localhost:5000/users' \
-      --header 'Content-Type: application/json' \
-      --header 'Authorization: Bearer JWT_TOKEN'
-    </div>
-  </div>
+    </section>
 
-  <div class="endpoint">
-    <span class="method">GET</span> <code>/users/:id</code> <span class="protected">(Protected, requires JWT)</span>
-    <p>Get a user by ID.</p>
-    <div class="example">
-      curl --location 'http://localhost:5000/users/1' \
-      --header 'Content-Type: application/json' \
-      --header 'Authorization: Bearer JWT_TOKEN'
-    </div>
-  </div>
+    <section class="card">
+      <h2>Budgeting, Bills, Recurring, Goals</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/budgets</code></td><td>List budgets with recalculated spent amount.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/budgets</code></td><td>Create daily, weekly, monthly, or yearly budget.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/budgets/:id</code></td><td>Update budget.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/expenses/budgets/:id</code></td><td>Delete budget.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/recurring-transactions</code></td><td>List recurring entries.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/recurring-transactions</code></td><td>Create recurring expense/income.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/recurring-transactions/:id</code></td><td>Update recurring item.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/expenses/recurring-transactions/:id</code></td><td>Delete recurring item.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/recurring-transactions/:id/run</code></td><td>Manually generate next transaction from recurring definition.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/bill-reminders</code></td><td>List bill reminders and upcoming dues.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/bill-reminders</code></td><td>Create bill reminder.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/bill-reminders/:id</code></td><td>Update reminder status or due data.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/saving-goals</code></td><td>List saving goals.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/saving-goals</code></td><td>Create saving goal.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/saving-goals/:id</code></td><td>Update goal or increment current amount.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/expenses/saving-goals/:id</code></td><td>Delete goal.</td></tr>
+        </tbody>
+      </table>
+    </section>
 
-  <div class="endpoint">
-    <span class="method">PATCH</span> <code>/users/:id</code> <span class="protected">(Protected, requires JWT)</span>
-    <p>Update a user by ID.</p>
-    <h4>Request Body</h4>
-    <pre>{
-  "name": "New Name"
+    <section class="card">
+      <h2>Family And Group Expense APIs</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/groups</code></td><td>List groups where current user is owner/member.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/groups</code></td><td>Create family/household/business/trip group.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/groups/:id</code></td><td>Update group.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/groups/:id/report</code></td><td>Group report with total spend and who paid.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/groups/:id/members</code></td><td>Add member with role and optional spending limit.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/groups/:id/members/:memberId</code></td><td>Update member role, status, or spending limit.</td></tr>
+          <tr><td><span class="method delete">DELETE</span></td><td><code>/expenses/groups/:id/members/:memberId</code></td><td>Remove member.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/groups/:id/shared-budgets</code></td><td>Create shared household/group budget.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/shared-budgets/:id</code></td><td>Update shared budget.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/split-expenses</code></td><td>List split bills involving current user.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/split-expenses</code></td><td>Create split expense against an existing transaction.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Reports, Dashboard Analytics, And AI</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reports/summary</code></td><td>Income vs expense summary for requested period.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reports/category</code></td><td>Category-wise expense report.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reports/monthly</code></td><td>Monthly report.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reports/yearly</code></td><td>Yearly report.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reports/payment-method</code></td><td>Payment method report.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reports/tax</code></td><td>Tax-related expense report.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reports/health-score</code></td><td>Personal financial health score.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reports/budget-planner/50-30-20</code></td><td>50/30/20 planner.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reports/export?type=monthly&amp;format=csv</code></td><td>Export-ready payload. <code>format</code> supports <code>csv</code>, <code>excel</code>, <code>pdf</code>.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/insights</code></td><td>List saved AI insights.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/insights/generate</code></td><td>Generate overspending, saving, and prediction insights.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/ai/auto-category</code></td><td>Auto-category suggestion from description/merchant text.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/ai/receipt-ocr</code></td><td>Parse provided OCR text and extract merchant/date/amount.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/ai/voice-entry</code></td><td>Parse provided voice transcript into expense hints.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/ai/spending-analysis</code></td><td>Monthly behavior analysis and comparison.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/ai/future-expense-prediction</code></td><td>Forecast next month expense.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/ai/unusual-transactions</code></td><td>Detect unusually high expenses.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/ai/why-more-this-month</code></td><td>Explain why spending increased compared with previous month.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/ai/chat</code></td><td>Financial assistant chatbot endpoint.</td></tr>
+        </tbody>
+      </table>
+      <pre>{
+  "question": "Why did I spend more this month?",
+  "month": 5,
+  "year": 2026
 }</pre>
-    <div class="example">
-      curl --location --request PATCH 'http://localhost:5000/users/1' \
-      --header 'Content-Type: application/json' \
-      --header 'Authorization: Bearer JWT_TOKEN' \
-      --data-raw '{
-        "name": "New Name"
-      }'
-    </div>
-  </div>
+    </section>
 
-  <div class="endpoint">
-    <span class="method">DELETE</span> <code>/users/:id</code> <span class="protected">(Protected, requires JWT)</span>
-    <p>Delete a user by ID.</p>
-    <div class="example">
-      curl --location --request DELETE 'http://localhost:5000/users/1' \
-      --header 'Content-Type: application/json' \
-      --header 'Authorization: Bearer JWT_TOKEN'
-    </div>
-  </div>
+    <section class="card">
+      <h2>Subscriptions, Notifications, Support</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/subscriptions</code></td><td>List user subscriptions.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/subscriptions/current</code></td><td>Get active subscription with plan/payment details.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/subscriptions</code></td><td>Create subscription and initial payment row.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/notifications</code></td><td>List expense notifications.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/notifications/:id/read</code></td><td>Mark notification as read.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/support-tickets</code></td><td>Users see their tickets, admins see all.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/support-tickets</code></td><td>Create support ticket.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/support-tickets/:id</code></td><td>Admin update ticket assignment/status/resolution.</td></tr>
+        </tbody>
+      </table>
+    </section>
 
-  <h2>Quick Curl Commands</h2>
-  <ul>
-    <li><b>Login:</b>
-      <pre>curl --location 'http://localhost:5000/auth/login' \
---header 'Content-Type: application/json' \
---data-raw '{
+    <section class="card">
+      <h2>Business Expense APIs</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Access</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/departments</code></td><td>JWT</td><td>List departments.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/departments</code></td><td>Manager/Admin</td><td>Create department.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/departments/:id</code></td><td>Manager/Admin</td><td>Update department.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/policies</code></td><td>JWT</td><td>List company spending policies.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/policies</code></td><td>Manager/Admin</td><td>Create policy.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/policies/:id</code></td><td>Manager/Admin</td><td>Update policy.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/claims</code></td><td>JWT</td><td>List expense claims. Managers/admins can see broader scope.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/claims</code></td><td>JWT</td><td>Submit employee expense claim.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/claims/:id</code></td><td>JWT</td><td>Update claim.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/claims/:id/review</code></td><td>Manager/Admin</td><td>Approve, reject, or request changes.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/claims/:id/reimburse</code></td><td>Manager/Admin</td><td>Process reimbursement.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/reimbursements</code></td><td>JWT</td><td>Track reimbursements.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/integrations</code></td><td>JWT</td><td>List accounting integrations.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/integrations</code></td><td>Manager/Admin</td><td>Create accounting integration config.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/integrations/:id</code></td><td>Manager/Admin</td><td>Update integration status/config.</td></tr>
+        </tbody>
+      </table>
+      <pre>{
+  "managerId": 7,
+  "departmentId": 2,
+  "policyId": 4,
+  "transactionId": 12,
+  "categoryId": 5,
+  "currencyId": 1,
+  "title": "Client meeting travel",
+  "description": "Ride share and parking for May client meeting",
+  "amount": 1200,
+  "reimbursableAmount": 1200
+}</pre>
+    </section>
+
+    <section class="card">
+      <h2>Admin SaaS APIs</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Path</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/admin/dashboard</code></td><td>Platform summary: total users, active subscriptions, revenue, open tickets, pending claims, plan breakdown.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/admin/users</code></td><td>Paginated admin user list.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/admin/analytics</code></td><td>Usage analytics, plan distribution, recurring revenue, lifetime revenue.</td></tr>
+          <tr><td><span class="method get">GET</span></td><td><code>/expenses/admin/payments</code></td><td>Subscription payment history.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/admin/plans</code></td><td>Create plan.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/admin/plans/:id</code></td><td>Update plan.</td></tr>
+          <tr><td><span class="method post">POST</span></td><td><code>/expenses/admin/coupons</code></td><td>Create coupon.</td></tr>
+          <tr><td><span class="method patch">PATCH</span></td><td><code>/expenses/admin/coupons/:id</code></td><td>Update coupon.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Complete cURL Reference</h2>
+      <p class="small">Set these once in your terminal before running the requests below.</p>
+      <pre>export BASE_URL="http://localhost:5000"
+export TOKEN="JWT_TOKEN"</pre>
+
+      <details open>
+        <summary>Authentication And Users</summary>
+        <pre>curl --location "$BASE_URL/auth/login" \
+--header "Content-Type: application/json" \
+--data '{
   "email": "user@example.com",
   "password": "yourpassword"
-}'</pre>
-    </li>
-    <li><b>Register:</b>
-      <pre>curl --location 'http://localhost:5000/users' \
---header 'Content-Type: application/json' \
---data-raw '{
-  "name": "User Name",
-  "email": "user@example.com",
-  "password": "yourpassword"
-}'</pre>
-    </li>
-    <li><b>Get All Users (protected):</b>
-      <pre>curl --location 'http://localhost:5000/users' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer JWT_TOKEN'</pre>
-    </li>
-    <li><b>Get User by ID (protected):</b>
-      <pre>curl --location 'http://localhost:5000/users/1' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer JWT_TOKEN'</pre>
-    </li>
-    <li><b>Update User by ID (protected):</b>
-      <pre>curl --location --request PATCH 'http://localhost:5000/users/1' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer JWT_TOKEN' \
---data-raw '{
-  "name": "New Name"
-}'</pre>
-    </li>
-    <li><b>Delete User by ID (protected):</b>
-      <pre>curl --location --request DELETE 'http://localhost:5000/users/1' \
---header 'Content-Type: application/json' \
---header 'Authorization: Bearer JWT_TOKEN'</pre>
-    </li>
-  </ul>
+}'
 
-  <h2>General Notes</h2>
-  <ul>
-    <li>All protected endpoints require the <code>Authorization: Bearer JWT_TOKEN</code> header.</li>
-    <li>All responses follow the format: <code>{ success, message, data, meta?, error? }</code></li>
-    <li>Replace <code>JWT_TOKEN</code> with the token received from the login endpoint.</li>
-    <li>Use the provided curl commands as-is or adapt them for your frontend or AI tools.</li>
-  </ul>
+curl --location "$BASE_URL/users" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Demo User",
+  "email": "demo@example.com",
+  "password": "secret123",
+  "role": "user"
+}'
+
+curl --location "$BASE_URL/users" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/users/1" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location --request PATCH "$BASE_URL/users/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Updated Demo User",
+  "role": "manager"
+}'
+
+curl --location --request DELETE "$BASE_URL/users/1" \
+--header "Authorization: Bearer $TOKEN"</pre>
+      </details>
+
+      <details>
+        <summary>Expense Setup And Reference</summary>
+        <pre>curl --location "$BASE_URL/expenses/bootstrap" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "walletName": "Main Cash",
+  "currencyCode": "BDT"
+}'
+
+curl --location "$BASE_URL/expenses/dashboard" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/currencies" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/plans" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/coupons" \
+--header "Authorization: Bearer $TOKEN"</pre>
+      </details>
+
+      <details>
+        <summary>Core Daily Expense APIs</summary>
+        <pre>curl --location "$BASE_URL/expenses/wallets" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/wallets" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Primary Wallet",
+  "type": "cash",
+  "initialBalance": 5000,
+  "currentBalance": 5000,
+  "currencyId": 1
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/wallets/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Main Wallet",
+  "currentBalance": 6500
+}'
+
+curl --location --request DELETE "$BASE_URL/expenses/wallets/1" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/categories" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/categories" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Groceries",
+  "type": "expense",
+  "icon": "shopping-cart",
+  "color": "#16a34a",
+  "isTaxDeductible": false
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/categories/3" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Household Groceries",
+  "color": "#15803d"
+}'
+
+curl --location --request DELETE "$BASE_URL/expenses/categories/3" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/payment-methods" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/payment-methods" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Visa Debit",
+  "type": "card",
+  "provider": "DBBL"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/payment-methods/2" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "provider": "City Bank"
+}'
+
+curl --location --request DELETE "$BASE_URL/expenses/payment-methods/2" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/tags" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/tags" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Family",
+  "color": "#0f766e"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/tags/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Home",
+  "color": "#0d9488"
+}'
+
+curl --location --request DELETE "$BASE_URL/expenses/tags/1" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/transactions?month=5&amp;year=2026&amp;transactionType=expense&amp;walletId=1&amp;minAmount=100&amp;maxAmount=5000" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/transactions" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "walletId": 1,
+  "categoryId": 3,
+  "paymentMethodId": 2,
+  "currencyId": 1,
+  "transactionType": "expense",
+  "amount": 850,
+  "transactionDate": "2026-05-10T09:30:00.000Z",
+  "note": "Family grocery shopping",
+  "merchantName": "Agora",
+  "location": "Dhaka",
+  "isTaxRelated": false,
+  "tagIds": [1, 3],
+  "attachments": [
+    {
+      "fileUrl": "https://cdn.example.com/receipt-1.jpg",
+      "fileName": "receipt-1.jpg",
+      "fileType": "image/jpeg",
+      "fileSize": 184320
+    }
+  ]
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/transactions/12" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "amount": 900,
+  "note": "Updated family grocery shopping note"
+}'
+
+curl --location --request DELETE "$BASE_URL/expenses/transactions/12" \
+--header "Authorization: Bearer $TOKEN"</pre>
+      </details>
+
+      <details>
+        <summary>Budgeting, Bills, Recurring, Goals</summary>
+        <pre>curl --location "$BASE_URL/expenses/budgets" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/budgets" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "categoryId": 3,
+  "title": "Monthly groceries budget",
+  "periodType": "monthly",
+  "amount": 15000,
+  "startDate": "2026-05-01",
+  "endDate": "2026-05-31",
+  "alertPercentage": 80
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/budgets/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "amount": 18000,
+  "alertPercentage": 90
+}'
+
+curl --location --request DELETE "$BASE_URL/expenses/budgets/1" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/recurring-transactions" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/recurring-transactions" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "walletId": 1,
+  "categoryId": 4,
+  "paymentMethodId": 2,
+  "currencyId": 1,
+  "title": "Internet bill",
+  "transactionType": "expense",
+  "amount": 2200,
+  "frequency": "monthly",
+  "intervalCount": 1,
+  "nextRunDate": "2026-06-01",
+  "startDate": "2026-05-01",
+  "dueDay": 1,
+  "note": "Monthly home internet"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/recurring-transactions/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "amount": 2400,
+  "note": "Plan upgraded"
+}'
+
+curl --location --request DELETE "$BASE_URL/expenses/recurring-transactions/1" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location --request POST "$BASE_URL/expenses/recurring-transactions/1/run" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/bill-reminders" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/bill-reminders" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "paymentMethodId": 2,
+  "currencyId": 1,
+  "title": "Electricity bill",
+  "amount": 3200,
+  "dueDate": "2026-05-28",
+  "reminderDate": "2026-05-25",
+  "note": "Pay before late fee applies"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/bill-reminders/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "status": "completed",
+  "isPaid": true
+}'
+
+curl --location "$BASE_URL/expenses/saving-goals" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/saving-goals" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "title": "Emergency Fund",
+  "description": "6 months of living expenses",
+  "targetAmount": 100000,
+  "currentAmount": 15000,
+  "targetDate": "2026-12-31"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/saving-goals/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "incrementAmount": 5000,
+  "status": "active"
+}'
+
+curl --location --request DELETE "$BASE_URL/expenses/saving-goals/1" \
+--header "Authorization: Bearer $TOKEN"</pre>
+      </details>
+
+      <details>
+        <summary>Family And Group Expense APIs</summary>
+        <pre>curl --location "$BASE_URL/expenses/groups" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/groups" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Family Budget Circle",
+  "type": "family",
+  "currencyId": 1
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/groups/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Family Budget 2026",
+  "status": "active"
+}'
+
+curl --location "$BASE_URL/expenses/groups/1/report" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/groups/1/members" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "userId": 2,
+  "role": "member",
+  "spendingLimit": 5000
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/groups/1/members/2" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "role": "admin",
+  "spendingLimit": 8000,
+  "status": "active"
+}'
+
+curl --location --request DELETE "$BASE_URL/expenses/groups/1/members/2" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/groups/1/shared-budgets" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "title": "Household utilities",
+  "amount": 12000,
+  "startDate": "2026-05-01",
+  "endDate": "2026-05-31",
+  "alertPercentage": 85
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/shared-budgets/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "amount": 14000,
+  "status": "active"
+}'
+
+curl --location "$BASE_URL/expenses/split-expenses" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/split-expenses" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "transactionId": 12,
+  "groupId": 1,
+  "paidByUserId": 1,
+  "totalAmount": 2400,
+  "members": [
+    {
+      "userId": 1,
+      "shareAmount": 1200,
+      "paidStatus": "paid"
+    },
+    {
+      "userId": 2,
+      "shareAmount": 1200,
+      "paidStatus": "unpaid"
+    }
+  ]
+}'</pre>
+      </details>
+
+      <details>
+        <summary>Reports, Dashboard Analytics, And AI</summary>
+        <pre>curl --location "$BASE_URL/expenses/reports/summary?startDate=2026-05-01&amp;endDate=2026-05-31" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/reports/category?startDate=2026-05-01&amp;endDate=2026-05-31" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/reports/monthly?month=5&amp;year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/reports/yearly?year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/reports/payment-method?startDate=2026-05-01&amp;endDate=2026-05-31" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/reports/tax?year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/reports/health-score?month=5&amp;year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/reports/budget-planner/50-30-20?month=5&amp;year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/reports/export?type=monthly&amp;format=csv&amp;month=5&amp;year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/insights" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location --request POST "$BASE_URL/expenses/insights/generate?month=5&amp;year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/ai/auto-category" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "description": "Paid for supermarket groceries and vegetables",
+  "merchantName": "Agora",
+  "amount": 1850
+}'
+
+curl --location "$BASE_URL/expenses/ai/receipt-ocr" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "ocrText": "Merchant: Agora Total: 1850 Date: 2026-05-10"
+}'
+
+curl --location "$BASE_URL/expenses/ai/voice-entry" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "transcript": "I spent 650 taka on lunch at KFC today"
+}'
+
+curl --location "$BASE_URL/expenses/ai/spending-analysis?month=5&amp;year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/ai/future-expense-prediction" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/ai/unusual-transactions?month=5&amp;year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/ai/why-more-this-month?month=5&amp;year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/ai/chat" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "question": "Why did I spend more this month?",
+  "month": 5,
+  "year": 2026
+}'</pre>
+      </details>
+
+      <details>
+        <summary>Subscriptions, Notifications, Support</summary>
+        <pre>curl --location "$BASE_URL/expenses/subscriptions" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/subscriptions/current" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/subscriptions" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "planId": 1,
+  "couponCode": "SAVE10",
+  "startDate": "2026-05-11",
+  "endDate": "2026-06-11",
+  "autoRenew": true,
+  "paymentGateway": "sslcommerz"
+}'
+
+curl --location "$BASE_URL/expenses/notifications" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location --request PATCH "$BASE_URL/expenses/notifications/1/read" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/support-tickets" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/support-tickets" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "subject": "Unable to sync recurring bill",
+  "message": "My recurring internet bill is not generating on schedule.",
+  "priority": "high"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/support-tickets/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "assignedAdminId": 7,
+  "status": "resolved",
+  "priority": "high",
+  "resolutionNote": "Recurring job was reprocessed successfully."
+}'</pre>
+      </details>
+
+      <details>
+        <summary>Business Expense APIs</summary>
+        <pre>curl --location "$BASE_URL/expenses/departments" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/departments" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "name": "Finance",
+  "description": "Manages reimbursements and expense oversight",
+  "status": "active"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/departments/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "description": "Finance and accounts department"
+}'
+
+curl --location "$BASE_URL/expenses/policies" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/policies" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "departmentId": 1,
+  "title": "Travel Claim Policy",
+  "description": "Receipts are required for all travel expenses above the threshold.",
+  "maxClaimAmount": 15000,
+  "allowedCategories": [3, 5, 8],
+  "requiresReceiptOver": 1000,
+  "status": "active"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/policies/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "maxClaimAmount": 20000
+}'
+
+curl --location "$BASE_URL/expenses/claims" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/claims" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "managerId": 7,
+  "departmentId": 2,
+  "policyId": 4,
+  "transactionId": 12,
+  "categoryId": 5,
+  "currencyId": 1,
+  "title": "Client meeting travel",
+  "description": "Ride share and parking for May client meeting",
+  "amount": 1200,
+  "reimbursableAmount": 1200
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/claims/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "receiptVerified": true,
+  "status": "under_review"
+}'
+
+curl --location "$BASE_URL/expenses/claims/1/review" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "action": "approve",
+  "comment": "Approved with valid supporting receipts."
+}'
+
+curl --location "$BASE_URL/expenses/claims/1/reimburse" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "amount": 1200,
+  "method": "bank_transfer",
+  "reference": "REIM-2026-0001",
+  "status": "paid",
+  "processedAt": "2026-05-11T10:30:00.000Z"
+}'
+
+curl --location "$BASE_URL/expenses/reimbursements" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/integrations" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/integrations" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "provider": "xero",
+  "status": "connected",
+  "config": {
+    "tenantId": "demo-tenant",
+    "region": "apac"
+  },
+  "lastSyncAt": "2026-05-11T09:00:00.000Z"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/integrations/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "status": "disconnected"
+}'</pre>
+      </details>
+
+      <details>
+        <summary>Admin SaaS APIs</summary>
+        <pre>curl --location "$BASE_URL/expenses/admin/dashboard" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/admin/users?page=1&amp;limit=20&amp;search=demo" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/admin/analytics?month=5&amp;year=2026" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/admin/payments?page=1&amp;limit=20" \
+--header "Authorization: Bearer $TOKEN"
+
+curl --location "$BASE_URL/expenses/admin/plans" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "code": "PRO",
+  "name": "Pro Monthly",
+  "description": "Advanced personal finance plan",
+  "price": 499,
+  "billingCycle": "monthly",
+  "maxWallets": 10,
+  "maxFamilyMembers": 5,
+  "maxBusinessMembers": 0,
+  "aiEnabled": true,
+  "ocrEnabled": true,
+  "receiptUploadEnabled": true,
+  "advancedReportsEnabled": true,
+  "status": "active"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/admin/plans/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "price": 599,
+  "advancedReportsEnabled": true
+}'
+
+curl --location "$BASE_URL/expenses/admin/coupons" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "code": "SAVE10",
+  "title": "Welcome Offer",
+  "description": "10 percent off for first-time subscribers",
+  "discountType": "percentage",
+  "discountValue": 10,
+  "usageLimit": 100,
+  "startDate": "2026-05-01",
+  "endDate": "2026-06-30",
+  "status": "active"
+}'
+
+curl --location --request PATCH "$BASE_URL/expenses/admin/coupons/1" \
+--header "Authorization: Bearer $TOKEN" \
+--header "Content-Type: application/json" \
+--data '{
+  "discountValue": 15,
+  "status": "active"
+}'</pre>
+      </details>
+    </section>
+  </div>
 </body>
 </html>

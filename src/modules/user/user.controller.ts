@@ -10,6 +10,7 @@ export const UserController = {
     const result: IUser = await UserService.createUser(req.body);
     sendResponse(res, {
       success: true,
+      statusCode: 201,
       message: MESSAGES.USER_CREATED,
       data: result,
     });

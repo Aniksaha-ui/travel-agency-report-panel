@@ -6,15 +6,31 @@ import userRoute from "./modules/user/user.route.js";
 import authRoute from "./modules/auth/auth.route.js";
 import authMiddleware from "./middlewares/auth.middleware.js";
 import sendResponse from "./utils/sendResponse.js";
+import expenseRoute from "./modules/expense/expense.route.js";
 
 const app = express();
+
+app.use((req, res, next) => {
+  const requestOrigin = req.headers.origin;
+
+  res.header("Access-Control-Allow-Origin", requestOrigin || "*");
+  res.header("Vary", "Origin");
+  res.header("Access-Control-Allow-Headers", "Origin, X-Requested-With, Content-Type, Accept, Authorization");
+  res.header("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS");
+
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
+  next();
+});
 
 app.use(express.json());
 
 // Routes
 app.use("/auth", authRoute);
-// Protect all /users routes except user creation and login
 app.use("/users", userRoute);
+app.use("/expenses", authMiddleware, expenseRoute);
 
 app.get("/health", async (_req, res) => {
   const db = await prisma.$queryRaw<Array<{ ok: bigint | number }>>`SELECT 1 AS ok`;

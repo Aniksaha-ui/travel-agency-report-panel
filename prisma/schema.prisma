@@ -216,7 +216,7 @@ model hotel_rooms {
 }
 
 model hotels {
-  id             BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
   name           String
   contact_number String?
   email          String?
@@ -226,11 +226,11 @@ model hotels {
   city           String?
   country        String?
   address        String?
-  description    String?       @db.Text
-  facilities     String?       @db.Text
-  status         String        @default("0")
-  created_at     DateTime?     @db.Timestamp(0)
-  updated_at     DateTime?     @db.Timestamp(0)
+  description    String?   @db.Text
+  facilities     String?   @db.Text
+  status         String    @default("0")
+  created_at     DateTime? @db.Timestamp(0)
+  updated_at     DateTime? @db.Timestamp(0)
 }
 
 model jobs {
@@ -581,15 +581,643 @@ model user_notification_bell {
 }
 
 model users {
-  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
-  name              String
-  email             String    @unique(map: "users_email_unique")
-  email_verified_at DateTime? @db.Timestamp(0)
-  password          String
-  role              String
-  remember_token    String?   @db.VarChar(100)
-  created_at        DateTime? @db.Timestamp(0)
-  updated_at        DateTime? @db.Timestamp(0)
+  id                       BigInt                    @id @default(autoincrement()) @db.UnsignedBigInt
+  name                     String
+  email                    String                    @unique(map: "users_email_unique")
+  email_verified_at        DateTime?                 @db.Timestamp(0)
+  password                 String
+  role                     String
+  remember_token           String?                   @db.VarChar(100)
+  created_at               DateTime?                 @db.Timestamp(0)
+  updated_at               DateTime?                 @db.Timestamp(0)
+  wallets                  wallets[]
+  categories               categories[]
+  payment_methods          payment_methods[]
+  tags                     tags[]
+  expense_transactions     expense_transactions[]
+  budgets                  budgets[]
+  recurring_transactions   recurring_transactions[]
+  bill_reminders           bill_reminders[]
+  saving_goals             saving_goals[]
+  subscriptions            user_subscriptions[]
+  owned_groups             groups[]                  @relation("group_owner")
+  group_memberships        group_members[]
+  split_expenses_paid      split_expenses[]          @relation("split_paid_by_user")
+  ai_insights              ai_insights[]
+  expense_notifications    expense_notifications[]
+  support_tickets          support_tickets[]         @relation("support_ticket_owner")
+  assigned_tickets         support_tickets[]         @relation("support_ticket_admin")
+  usage_events             usage_events[]
+  owned_departments        departments[]             @relation("department_owner")
+  company_policies         company_policies[]        @relation("policy_owner")
+  expense_claims           expense_claims[]          @relation("expense_claim_owner")
+  managed_claims           expense_claims[]          @relation("expense_claim_manager")
+  claim_reviews            claim_approvals[]
+  reimbursements_processed reimbursements[]          @relation("reimbursement_processor")
+  accounting_integrations  accounting_integrations[]
+  splitExpenseMembers      split_expense_members[]
+}
+
+model currencies {
+  id                     BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  code                   String                   @unique(map: "currencies_code_unique") @db.VarChar(10)
+  name                   String                   @db.VarChar(50)
+  symbol                 String                   @db.VarChar(10)
+  decimal_places         Int                      @default(2)
+  is_active              Boolean                  @default(true)
+  created_at             DateTime?                @default(now()) @db.Timestamp(0)
+  updated_at             DateTime?                @default(now()) @db.Timestamp(0)
+  wallets                wallets[]
+  expense_transactions   expense_transactions[]
+  recurring_transactions recurring_transactions[]
+  bill_reminders         bill_reminders[]
+  groups                 groups[]
+  expense_claims         expense_claims[]
+}
+
+model plans {
+  id                       BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  code                     String               @unique(map: "plans_code_unique") @db.VarChar(30)
+  name                     String               @unique(map: "plans_name_unique") @db.VarChar(50)
+  description              String?              @db.Text
+  price                    Decimal              @db.Decimal(12, 2)
+  billing_cycle            plan_billing_cycle
+  max_wallets              Int                  @default(1)
+  max_family_members       Int                  @default(0)
+  max_business_members     Int                  @default(0)
+  ai_enabled               Boolean              @default(false)
+  ocr_enabled              Boolean              @default(false)
+  receipt_upload_enabled   Boolean              @default(false)
+  advanced_reports_enabled Boolean              @default(false)
+  status                   String               @default("active") @db.VarChar(30)
+  created_at               DateTime?            @default(now()) @db.Timestamp(0)
+  updated_at               DateTime?            @default(now()) @db.Timestamp(0)
+  subscriptions            user_subscriptions[]
+}
+
+model coupons {
+  id                  BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  code                String               @unique(map: "coupons_code_unique") @db.VarChar(30)
+  title               String               @db.VarChar(100)
+  description         String?              @db.Text
+  discount_type       coupon_discount_type
+  discount_value      Decimal              @db.Decimal(12, 2)
+  max_discount_amount Decimal?             @db.Decimal(12, 2)
+  usage_limit         Int?
+  used_count          Int                  @default(0)
+  start_date          DateTime?            @db.DateTime(0)
+  end_date            DateTime?            @db.DateTime(0)
+  status              String               @default("active") @db.VarChar(30)
+  created_at          DateTime?            @default(now()) @db.Timestamp(0)
+  updated_at          DateTime?            @default(now()) @db.Timestamp(0)
+  subscriptions       user_subscriptions[]
+}
+
+model user_subscriptions {
+  id             BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        BigInt                  @db.UnsignedBigInt
+  plan_id        BigInt                  @db.UnsignedBigInt
+  coupon_id      BigInt?                 @db.UnsignedBigInt
+  start_date     DateTime                @db.DateTime(0)
+  end_date       DateTime?               @db.DateTime(0)
+  status         subscription_status     @default(active)
+  payment_status payment_status          @default(pending)
+  auto_renew     Boolean                 @default(false)
+  amount_paid    Decimal                 @default(0) @db.Decimal(12, 2)
+  created_at     DateTime?               @default(now()) @db.Timestamp(0)
+  updated_at     DateTime?               @default(now()) @db.Timestamp(0)
+  user           users                   @relation(fields: [user_id], references: [id])
+  plan           plans                   @relation(fields: [plan_id], references: [id])
+  coupon         coupons?                @relation(fields: [coupon_id], references: [id])
+  payments       subscription_payments[]
+
+  @@index([user_id], map: "user_subscriptions_user_id_index")
+  @@index([plan_id], map: "user_subscriptions_plan_id_index")
+  @@index([coupon_id], map: "user_subscriptions_coupon_id_index")
+}
+
+model subscription_payments {
+  id                     BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  user_subscription_id   BigInt             @db.UnsignedBigInt
+  amount                 Decimal            @db.Decimal(12, 2)
+  payment_gateway        String             @db.VarChar(50)
+  gateway_transaction_id String?            @db.VarChar(100)
+  payment_status         payment_status     @default(pending)
+  paid_at                DateTime?          @db.DateTime(0)
+  created_at             DateTime?          @default(now()) @db.Timestamp(0)
+  updated_at             DateTime?          @default(now()) @db.Timestamp(0)
+  subscription           user_subscriptions @relation(fields: [user_subscription_id], references: [id])
+
+  @@index([user_subscription_id], map: "subscription_payments_subscription_id_index")
+}
+
+model wallets {
+  id                     BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id                BigInt                   @db.UnsignedBigInt
+  name                   String                   @db.VarChar(100)
+  type                   wallet_type
+  initial_balance        Decimal                  @default(0) @db.Decimal(14, 2)
+  current_balance        Decimal                  @default(0) @db.Decimal(14, 2)
+  currency_id            BigInt                   @db.UnsignedBigInt
+  status                 String                   @default("active") @db.VarChar(30)
+  created_at             DateTime?                @default(now()) @db.Timestamp(0)
+  updated_at             DateTime?                @default(now()) @db.Timestamp(0)
+  user                   users                    @relation(fields: [user_id], references: [id])
+  currency               currencies               @relation(fields: [currency_id], references: [id])
+  expense_transactions   expense_transactions[]
+  recurring_transactions recurring_transactions[]
+
+  @@index([user_id], map: "wallets_user_id_index")
+  @@index([currency_id], map: "wallets_currency_id_index")
+}
+
+model categories {
+  id                     BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id                BigInt?                  @db.UnsignedBigInt
+  name                   String                   @db.VarChar(100)
+  slug                   String?                  @db.VarChar(120)
+  type                   category_type
+  icon                   String?                  @db.VarChar(100)
+  color                  String?                  @db.VarChar(20)
+  parent_id              BigInt?                  @db.UnsignedBigInt
+  is_tax_deductible      Boolean                  @default(false)
+  status                 String                   @default("active") @db.VarChar(30)
+  created_at             DateTime?                @default(now()) @db.Timestamp(0)
+  updated_at             DateTime?                @default(now()) @db.Timestamp(0)
+  user                   users?                   @relation(fields: [user_id], references: [id])
+  parent                 categories?              @relation("category_hierarchy", fields: [parent_id], references: [id])
+  children               categories[]             @relation("category_hierarchy")
+  expense_transactions   expense_transactions[]
+  budgets                budgets[]
+  recurring_transactions recurring_transactions[]
+  expense_claims         expense_claims[]
+
+  @@index([user_id], map: "categories_user_id_index")
+  @@index([parent_id], map: "categories_parent_id_index")
+}
+
+model payment_methods {
+  id                     BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id                BigInt?                  @db.UnsignedBigInt
+  name                   String                   @db.VarChar(100)
+  type                   String                   @db.VarChar(50)
+  provider               String?                  @db.VarChar(100)
+  status                 String                   @default("active") @db.VarChar(30)
+  created_at             DateTime?                @default(now()) @db.Timestamp(0)
+  updated_at             DateTime?                @default(now()) @db.Timestamp(0)
+  user                   users?                   @relation(fields: [user_id], references: [id])
+  expense_transactions   expense_transactions[]
+  recurring_transactions recurring_transactions[]
+  bill_reminders         bill_reminders[]
+
+  @@index([user_id], map: "payment_methods_user_id_index")
+}
+
+model tags {
+  id               BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id          BigInt             @db.UnsignedBigInt
+  name             String             @db.VarChar(50)
+  color            String?            @db.VarChar(20)
+  created_at       DateTime?          @default(now()) @db.Timestamp(0)
+  updated_at       DateTime?          @default(now()) @db.Timestamp(0)
+  user             users              @relation(fields: [user_id], references: [id])
+  transaction_tags transaction_tags[]
+
+  @@unique([user_id, name], map: "tags_user_id_name_unique")
+  @@index([user_id], map: "tags_user_id_index")
+}
+
+model expense_transactions {
+  id                  BigInt                    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id             BigInt                    @db.UnsignedBigInt
+  wallet_id           BigInt                    @db.UnsignedBigInt
+  category_id         BigInt?                   @db.UnsignedBigInt
+  payment_method_id   BigInt?                   @db.UnsignedBigInt
+  currency_id         BigInt                    @db.UnsignedBigInt
+  transaction_type    expense_transaction_type
+  amount              Decimal                   @db.Decimal(14, 2)
+  converted_amount    Decimal?                  @db.Decimal(14, 2)
+  exchange_rate       Decimal?                  @db.Decimal(14, 6)
+  transaction_date    DateTime                  @db.DateTime(0)
+  due_date            DateTime?                 @db.DateTime(0)
+  note                String?                   @db.Text
+  merchant_name       String?                   @db.VarChar(120)
+  location            String?                   @db.VarChar(120)
+  status              String                    @default("posted") @db.VarChar(30)
+  is_recurring        Boolean                   @default(false)
+  is_tax_related      Boolean                   @default(false)
+  receipt_scan_status String?                   @db.VarChar(30)
+  created_at          DateTime?                 @default(now()) @db.Timestamp(0)
+  updated_at          DateTime?                 @default(now()) @db.Timestamp(0)
+  user                users                     @relation(fields: [user_id], references: [id])
+  wallet              wallets                   @relation(fields: [wallet_id], references: [id])
+  category            categories?               @relation(fields: [category_id], references: [id])
+  payment_method      payment_methods?          @relation(fields: [payment_method_id], references: [id])
+  currency            currencies                @relation(fields: [currency_id], references: [id])
+  attachments         transaction_attachments[]
+  tags                transaction_tags[]
+  split_expense       split_expenses?
+  related_claims      expense_claims[]          @relation("claim_transaction")
+
+  @@index([user_id], map: "transactions_user_id_index")
+  @@index([wallet_id], map: "transactions_wallet_id_index")
+  @@index([category_id], map: "transactions_category_id_index")
+  @@index([payment_method_id], map: "transactions_payment_method_id_index")
+  @@index([currency_id], map: "transactions_currency_id_index")
+  @@index([transaction_date], map: "transactions_transaction_date_index")
+}
+
+model transaction_attachments {
+  id             BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  transaction_id BigInt               @db.UnsignedBigInt
+  file_url       String               @db.Text
+  file_name      String?              @db.VarChar(255)
+  file_type      String               @db.VarChar(50)
+  file_size      Int?
+  uploaded_at    DateTime?            @default(now()) @db.Timestamp(0)
+  transaction    expense_transactions @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+
+  @@index([transaction_id], map: "transaction_attachments_transaction_id_index")
+}
+
+model transaction_tags {
+  id             BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  transaction_id BigInt               @db.UnsignedBigInt
+  tag_id         BigInt               @db.UnsignedBigInt
+  transaction    expense_transactions @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+  tag            tags                 @relation(fields: [tag_id], references: [id], onDelete: Cascade)
+
+  @@unique([transaction_id, tag_id], map: "transaction_tags_transaction_id_tag_id_unique")
+  @@index([tag_id], map: "transaction_tags_tag_id_index")
+}
+
+model budgets {
+  id               BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id          BigInt             @db.UnsignedBigInt
+  category_id      BigInt?            @db.UnsignedBigInt
+  title            String?            @db.VarChar(120)
+  period_type      budget_period_type
+  amount           Decimal            @db.Decimal(14, 2)
+  spent_amount     Decimal            @default(0) @db.Decimal(14, 2)
+  start_date       DateTime           @db.DateTime(0)
+  end_date         DateTime           @db.DateTime(0)
+  alert_percentage Int                @default(80)
+  status           budget_status      @default(active)
+  created_at       DateTime?          @default(now()) @db.Timestamp(0)
+  updated_at       DateTime?          @default(now()) @db.Timestamp(0)
+  user             users              @relation(fields: [user_id], references: [id])
+  category         categories?        @relation(fields: [category_id], references: [id])
+
+  @@index([user_id], map: "budgets_user_id_index")
+  @@index([category_id], map: "budgets_category_id_index")
+}
+
+model recurring_transactions {
+  id                BigInt                   @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id           BigInt                   @db.UnsignedBigInt
+  wallet_id         BigInt                   @db.UnsignedBigInt
+  category_id       BigInt?                  @db.UnsignedBigInt
+  payment_method_id BigInt?                  @db.UnsignedBigInt
+  currency_id       BigInt                   @db.UnsignedBigInt
+  title             String                   @db.VarChar(120)
+  transaction_type  expense_transaction_type
+  amount            Decimal                  @db.Decimal(14, 2)
+  frequency         recurring_frequency
+  interval_count    Int                      @default(1)
+  next_run_date     DateTime                 @db.DateTime(0)
+  start_date        DateTime                 @db.DateTime(0)
+  end_date          DateTime?                @db.DateTime(0)
+  last_processed_at DateTime?                @db.DateTime(0)
+  due_day           Int?
+  note              String?                  @db.Text
+  status            String                   @default("active") @db.VarChar(30)
+  created_at        DateTime?                @default(now()) @db.Timestamp(0)
+  updated_at        DateTime?                @default(now()) @db.Timestamp(0)
+  user              users                    @relation(fields: [user_id], references: [id])
+  wallet            wallets                  @relation(fields: [wallet_id], references: [id])
+  category          categories?              @relation(fields: [category_id], references: [id])
+  payment_method    payment_methods?         @relation(fields: [payment_method_id], references: [id])
+  currency          currencies               @relation(fields: [currency_id], references: [id])
+  bill_reminders    bill_reminders[]
+
+  @@index([user_id], map: "recurring_transactions_user_id_index")
+  @@index([wallet_id], map: "recurring_transactions_wallet_id_index")
+  @@index([category_id], map: "recurring_transactions_category_id_index")
+  @@index([payment_method_id], map: "recurring_transactions_payment_method_id_index")
+  @@index([currency_id], map: "recurring_transactions_currency_id_index")
+}
+
+model bill_reminders {
+  id                       BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id                  BigInt                  @db.UnsignedBigInt
+  recurring_transaction_id BigInt?                 @db.UnsignedBigInt
+  payment_method_id        BigInt?                 @db.UnsignedBigInt
+  currency_id              BigInt                  @db.UnsignedBigInt
+  title                    String                  @db.VarChar(120)
+  amount                   Decimal                 @db.Decimal(14, 2)
+  due_date                 DateTime                @db.DateTime(0)
+  reminder_date            DateTime?               @db.DateTime(0)
+  status                   bill_reminder_status    @default(upcoming)
+  is_paid                  Boolean                 @default(false)
+  note                     String?                 @db.Text
+  created_at               DateTime?               @default(now()) @db.Timestamp(0)
+  updated_at               DateTime?               @default(now()) @db.Timestamp(0)
+  user                     users                   @relation(fields: [user_id], references: [id])
+  recurring_transaction    recurring_transactions? @relation(fields: [recurring_transaction_id], references: [id])
+  payment_method           payment_methods?        @relation(fields: [payment_method_id], references: [id])
+  currency                 currencies              @relation(fields: [currency_id], references: [id])
+
+  @@index([user_id], map: "bill_reminders_user_id_index")
+  @@index([recurring_transaction_id], map: "bill_reminders_recurring_transaction_id_index")
+  @@index([payment_method_id], map: "bill_reminders_payment_method_id_index")
+  @@index([currency_id], map: "bill_reminders_currency_id_index")
+}
+
+model saving_goals {
+  id             BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        BigInt             @db.UnsignedBigInt
+  title          String             @db.VarChar(120)
+  description    String?            @db.Text
+  target_amount  Decimal            @db.Decimal(14, 2)
+  current_amount Decimal            @default(0) @db.Decimal(14, 2)
+  target_date    DateTime?          @db.DateTime(0)
+  status         saving_goal_status @default(active)
+  created_at     DateTime?          @default(now()) @db.Timestamp(0)
+  updated_at     DateTime?          @default(now()) @db.Timestamp(0)
+  user           users              @relation(fields: [user_id], references: [id])
+
+  @@index([user_id], map: "saving_goals_user_id_index")
+}
+
+model groups {
+  id             BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  owner_user_id  BigInt           @db.UnsignedBigInt
+  currency_id    BigInt           @db.UnsignedBigInt
+  name           String           @db.VarChar(120)
+  type           group_type
+  status         String           @default("active") @db.VarChar(30)
+  created_at     DateTime?        @default(now()) @db.Timestamp(0)
+  updated_at     DateTime?        @default(now()) @db.Timestamp(0)
+  owner          users            @relation("group_owner", fields: [owner_user_id], references: [id])
+  currency       currencies       @relation(fields: [currency_id], references: [id])
+  members        group_members[]
+  split_expenses split_expenses[]
+  shared_budgets shared_budgets[]
+
+  @@index([owner_user_id], map: "groups_owner_user_id_index")
+  @@index([currency_id], map: "groups_currency_id_index")
+}
+
+model group_members {
+  id             BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  group_id       BigInt            @db.UnsignedBigInt
+  user_id        BigInt            @db.UnsignedBigInt
+  role           group_member_role @default(member)
+  spending_limit Decimal?          @db.Decimal(14, 2)
+  status         String            @default("active") @db.VarChar(30)
+  joined_at      DateTime?         @default(now()) @db.Timestamp(0)
+  group          groups            @relation(fields: [group_id], references: [id], onDelete: Cascade)
+  user           users             @relation(fields: [user_id], references: [id])
+
+  @@unique([group_id, user_id], map: "group_members_group_id_user_id_unique")
+  @@index([user_id], map: "group_members_user_id_index")
+}
+
+model shared_budgets {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  group_id         BigInt    @db.UnsignedBigInt
+  title            String    @db.VarChar(120)
+  amount           Decimal   @db.Decimal(14, 2)
+  spent_amount     Decimal   @default(0) @db.Decimal(14, 2)
+  start_date       DateTime  @db.DateTime(0)
+  end_date         DateTime  @db.DateTime(0)
+  alert_percentage Int       @default(80)
+  status           String    @default("active") @db.VarChar(30)
+  created_at       DateTime? @default(now()) @db.Timestamp(0)
+  updated_at       DateTime? @default(now()) @db.Timestamp(0)
+  group            groups    @relation(fields: [group_id], references: [id], onDelete: Cascade)
+
+  @@index([group_id], map: "shared_budgets_group_id_index")
+}
+
+model split_expenses {
+  id                BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  transaction_id    BigInt                  @unique(map: "split_expenses_transaction_id_unique") @db.UnsignedBigInt
+  group_id          BigInt                  @db.UnsignedBigInt
+  paid_by_user_id   BigInt                  @db.UnsignedBigInt
+  total_amount      Decimal                 @db.Decimal(14, 2)
+  settlement_status settlement_status       @default(pending)
+  created_at        DateTime?               @default(now()) @db.Timestamp(0)
+  updated_at        DateTime?               @default(now()) @db.Timestamp(0)
+  transaction       expense_transactions    @relation(fields: [transaction_id], references: [id], onDelete: Cascade)
+  group             groups                  @relation(fields: [group_id], references: [id])
+  paid_by_user      users                   @relation("split_paid_by_user", fields: [paid_by_user_id], references: [id])
+  members           split_expense_members[]
+
+  @@index([group_id], map: "split_expenses_group_id_index")
+  @@index([paid_by_user_id], map: "split_expenses_paid_by_user_id_index")
+}
+
+model split_expense_members {
+  id               BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  split_expense_id BigInt              @db.UnsignedBigInt
+  user_id          BigInt              @db.UnsignedBigInt
+  share_amount     Decimal             @db.Decimal(14, 2)
+  paid_status      split_member_status @default(unpaid)
+  settled_at       DateTime?           @db.DateTime(0)
+  created_at       DateTime?           @default(now()) @db.Timestamp(0)
+  updated_at       DateTime?           @default(now()) @db.Timestamp(0)
+  split_expense    split_expenses      @relation(fields: [split_expense_id], references: [id], onDelete: Cascade)
+  user             users               @relation(fields: [user_id], references: [id])
+
+  @@unique([split_expense_id, user_id], map: "split_expense_members_expense_id_user_id_unique")
+  @@index([user_id], map: "split_expense_members_user_id_index")
+}
+
+model ai_insights {
+  id               BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id          BigInt    @db.UnsignedBigInt
+  insight_type     String    @db.VarChar(50)
+  title            String    @db.VarChar(150)
+  description      String    @db.Text
+  month            Int?
+  year             Int?
+  confidence_score Decimal?  @db.Decimal(5, 2)
+  metadata         Json?
+  created_at       DateTime? @default(now()) @db.Timestamp(0)
+  user             users     @relation(fields: [user_id], references: [id])
+
+  @@index([user_id], map: "ai_insights_user_id_index")
+}
+
+model expense_notifications {
+  id             BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id        BigInt    @db.UnsignedBigInt
+  title          String    @db.VarChar(150)
+  message        String    @db.Text
+  type           String    @db.VarChar(50)
+  reference_type String?   @db.VarChar(50)
+  reference_id   BigInt?   @db.UnsignedBigInt
+  is_read        Boolean   @default(false)
+  scheduled_for  DateTime? @db.DateTime(0)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+  updated_at     DateTime? @default(now()) @db.Timestamp(0)
+  user           users     @relation(fields: [user_id], references: [id])
+
+  @@index([user_id], map: "notifications_user_id_index")
+}
+
+model support_tickets {
+  id                BigInt                  @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id           BigInt                  @db.UnsignedBigInt
+  assigned_admin_id BigInt?                 @db.UnsignedBigInt
+  subject           String                  @db.VarChar(150)
+  message           String                  @db.Text
+  status            support_ticket_status   @default(open)
+  priority          support_ticket_priority @default(medium)
+  resolution_note   String?                 @db.Text
+  created_at        DateTime?               @default(now()) @db.Timestamp(0)
+  updated_at        DateTime?               @default(now()) @db.Timestamp(0)
+  user              users                   @relation("support_ticket_owner", fields: [user_id], references: [id])
+  assigned_admin    users?                  @relation("support_ticket_admin", fields: [assigned_admin_id], references: [id])
+
+  @@index([user_id], map: "support_tickets_user_id_index")
+  @@index([assigned_admin_id], map: "support_tickets_assigned_admin_id_index")
+}
+
+model usage_events {
+  id          BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id     BigInt?   @db.UnsignedBigInt
+  event_type  String    @db.VarChar(50)
+  entity_type String?   @db.VarChar(50)
+  entity_id   BigInt?   @db.UnsignedBigInt
+  metadata    Json?
+  created_at  DateTime? @default(now()) @db.Timestamp(0)
+  user        users?    @relation(fields: [user_id], references: [id])
+
+  @@index([user_id], map: "usage_events_user_id_index")
+  @@index([event_type], map: "usage_events_event_type_index")
+}
+
+model departments {
+  id             BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  owner_user_id  BigInt             @db.UnsignedBigInt
+  name           String             @db.VarChar(120)
+  description    String?            @db.Text
+  status         String             @default("active") @db.VarChar(30)
+  created_at     DateTime?          @default(now()) @db.Timestamp(0)
+  updated_at     DateTime?          @default(now()) @db.Timestamp(0)
+  owner          users              @relation("department_owner", fields: [owner_user_id], references: [id])
+  policies       company_policies[]
+  expense_claims expense_claims[]
+
+  @@index([owner_user_id], map: "departments_owner_user_id_index")
+}
+
+model company_policies {
+  id                    BigInt           @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id               BigInt           @db.UnsignedBigInt
+  department_id         BigInt?          @db.UnsignedBigInt
+  title                 String           @db.VarChar(150)
+  description           String           @db.Text
+  max_claim_amount      Decimal?         @db.Decimal(14, 2)
+  allowed_categories    Json?
+  requires_receipt_over Decimal?         @db.Decimal(14, 2)
+  status                policy_status    @default(active)
+  created_at            DateTime?        @default(now()) @db.Timestamp(0)
+  updated_at            DateTime?        @default(now()) @db.Timestamp(0)
+  owner                 users            @relation("policy_owner", fields: [user_id], references: [id])
+  department            departments?     @relation(fields: [department_id], references: [id])
+  expense_claims        expense_claims[]
+
+  @@index([user_id], map: "company_policies_user_id_index")
+  @@index([department_id], map: "company_policies_department_id_index")
+}
+
+model expense_claims {
+  id                   BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id              BigInt                @db.UnsignedBigInt
+  manager_id           BigInt?               @db.UnsignedBigInt
+  department_id        BigInt?               @db.UnsignedBigInt
+  policy_id            BigInt?               @db.UnsignedBigInt
+  transaction_id       BigInt?               @db.UnsignedBigInt
+  category_id          BigInt?               @db.UnsignedBigInt
+  currency_id          BigInt                @db.UnsignedBigInt
+  title                String                @db.VarChar(150)
+  description          String?               @db.Text
+  amount               Decimal               @db.Decimal(14, 2)
+  reimbursable_amount  Decimal?              @db.Decimal(14, 2)
+  status               expense_claim_status  @default(submitted)
+  reimbursement_status reimbursement_status  @default(pending)
+  receipt_verified     Boolean               @default(false)
+  submitted_at         DateTime?             @db.DateTime(0)
+  approved_at          DateTime?             @db.DateTime(0)
+  created_at           DateTime?             @default(now()) @db.Timestamp(0)
+  updated_at           DateTime?             @default(now()) @db.Timestamp(0)
+  owner                users                 @relation("expense_claim_owner", fields: [user_id], references: [id])
+  manager              users?                @relation("expense_claim_manager", fields: [manager_id], references: [id])
+  department           departments?          @relation(fields: [department_id], references: [id])
+  policy               company_policies?     @relation(fields: [policy_id], references: [id])
+  source_transaction   expense_transactions? @relation("claim_transaction", fields: [transaction_id], references: [id])
+  category             categories?           @relation(fields: [category_id], references: [id])
+  currency             currencies            @relation(fields: [currency_id], references: [id])
+  approvals            claim_approvals[]
+  reimbursements       reimbursements[]
+
+  @@index([user_id], map: "expense_claims_user_id_index")
+  @@index([manager_id], map: "expense_claims_manager_id_index")
+  @@index([department_id], map: "expense_claims_department_id_index")
+  @@index([policy_id], map: "expense_claims_policy_id_index")
+  @@index([transaction_id], map: "expense_claims_transaction_id_index")
+  @@index([category_id], map: "expense_claims_category_id_index")
+  @@index([currency_id], map: "expense_claims_currency_id_index")
+}
+
+model claim_approvals {
+  id               BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  expense_claim_id BigInt               @db.UnsignedBigInt
+  reviewer_user_id BigInt               @db.UnsignedBigInt
+  action           expense_claim_action
+  comment          String?              @db.Text
+  created_at       DateTime?            @default(now()) @db.Timestamp(0)
+  expense_claim    expense_claims       @relation(fields: [expense_claim_id], references: [id], onDelete: Cascade)
+  reviewer         users                @relation(fields: [reviewer_user_id], references: [id])
+
+  @@index([expense_claim_id], map: "claim_approvals_expense_claim_id_index")
+  @@index([reviewer_user_id], map: "claim_approvals_reviewer_user_id_index")
+}
+
+model reimbursements {
+  id                   BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  expense_claim_id     BigInt               @db.UnsignedBigInt
+  processed_by_user_id BigInt?              @db.UnsignedBigInt
+  amount               Decimal              @db.Decimal(14, 2)
+  method               String               @db.VarChar(50)
+  reference            String?              @db.VarChar(120)
+  status               reimbursement_status @default(processing)
+  processed_at         DateTime?            @db.DateTime(0)
+  created_at           DateTime?            @default(now()) @db.Timestamp(0)
+  updated_at           DateTime?            @default(now()) @db.Timestamp(0)
+  expense_claim        expense_claims       @relation(fields: [expense_claim_id], references: [id], onDelete: Cascade)
+  processed_by         users?               @relation("reimbursement_processor", fields: [processed_by_user_id], references: [id])
+
+  @@index([expense_claim_id], map: "reimbursements_expense_claim_id_index")
+  @@index([processed_by_user_id], map: "reimbursements_processed_by_user_id_index")
+}
+
+model accounting_integrations {
+  id           BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  user_id      BigInt             @db.UnsignedBigInt
+  provider     String             @db.VarChar(50)
+  status       integration_status @default(disconnected)
+  config       Json?
+  last_sync_at DateTime?          @db.DateTime(0)
+  created_at   DateTime?          @default(now()) @db.Timestamp(0)
+  updated_at   DateTime?          @default(now()) @db.Timestamp(0)
+  user         users              @relation(fields: [user_id], references: [id])
+
+  @@unique([user_id, provider], map: "accounting_integrations_user_id_provider_unique")
+  @@index([user_id], map: "accounting_integrations_user_id_index")
 }
 
 model vehicle_trip_trackings {
@@ -676,4 +1304,154 @@ enum hotel_bookings_booking_status {
   cancelled
   checked_in
   checked_out
+}
+
+enum plan_billing_cycle {
+  monthly
+  yearly
+}
+
+enum coupon_discount_type {
+  flat
+  percentage
+}
+
+enum subscription_status {
+  active
+  cancelled
+  expired
+  trialing
+  past_due
+}
+
+enum payment_status {
+  pending
+  paid
+  failed
+  refunded
+}
+
+enum wallet_type {
+  cash
+  bank
+  card
+  mobile_wallet
+}
+
+enum category_type {
+  income
+  expense
+}
+
+enum expense_transaction_type {
+  income
+  expense
+  transfer
+  reimbursement
+}
+
+enum budget_period_type {
+  daily
+  weekly
+  monthly
+  yearly
+}
+
+enum budget_status {
+  active
+  archived
+}
+
+enum recurring_frequency {
+  daily
+  weekly
+  monthly
+  yearly
+}
+
+enum bill_reminder_status {
+  upcoming
+  due
+  completed
+  cancelled
+}
+
+enum saving_goal_status {
+  active
+  achieved
+  paused
+  cancelled
+}
+
+enum group_type {
+  family
+  household
+  business
+  trip
+}
+
+enum group_member_role {
+  owner
+  admin
+  member
+  manager
+  employee
+}
+
+enum settlement_status {
+  pending
+  partial
+  settled
+}
+
+enum split_member_status {
+  unpaid
+  paid
+}
+
+enum support_ticket_status {
+  open
+  in_progress
+  resolved
+  closed
+}
+
+enum support_ticket_priority {
+  low
+  medium
+  high
+  urgent
+}
+
+enum policy_status {
+  active
+  inactive
+  draft
+}
+
+enum expense_claim_status {
+  submitted
+  under_review
+  approved
+  rejected
+  reimbursed
+}
+
+enum expense_claim_action {
+  approve
+  reject
+  request_changes
+}
+
+enum reimbursement_status {
+  pending
+  processing
+  paid
+  rejected
+}
+
+enum integration_status {
+  connected
+  disconnected
+  error
 }

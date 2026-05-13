@@ -10,6 +10,7 @@ const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     return sendResponse(res, {
       success: false,
+      statusCode: 401,
       message: "Unauthorized: No token provided",
       data: null,
       error: "No token",
@@ -23,6 +24,7 @@ const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
   } catch (err) {
     return sendResponse(res, {
       success: false,
+      statusCode: 401,
       message: "Unauthorized: Invalid token",
       data: null,
       error: "Invalid token",
