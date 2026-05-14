@@ -51,13 +51,92 @@ const toOptionalBigIntId = (value?: number | string | bigint | null) =>
 const toOptionalDate = (value?: string | Date | null) =>
   value ? new Date(value) : undefined;
 const toDate = (value: string | Date) => new Date(value);
-const toNumber = (value: unknown) => Number(value || 0);
+const toNumber = (value: unknown, fallback = 0) => {
+  if (value === undefined || value === null || value === "") {
+    return fallback;
+  }
+
+  if (
+    typeof value === "object" &&
+    value !== null &&
+    "toString" in value &&
+    typeof (value as { toString: () => string }).toString === "function"
+  ) {
+    const parsed = Number((value as { toString: () => string }).toString());
+    return Number.isFinite(parsed) ? parsed : fallback;
+  }
+
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
 const asJsonValue = (value: unknown) => value as any;
+
+const assertDateRange = (
+  startDate?: string | Date | null,
+  endDate?: string | Date | null,
+  message = "End date must be on or after the start date",
+) => {
+  if (!startDate || !endDate) {
+    return;
+  }
+
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+
+  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+    return;
+  }
+
+  if (start.getTime() > end.getTime()) {
+    throw httpError(message, 400, "VALIDATION_ERROR");
+  }
+};
 
 const isAdminRole = (role?: string) => ADMIN_ROLES.includes(role || "");
 const isManagerRole = (role?: string) => MANAGER_ROLES.includes(role || "");
 
 const getUserId = (user: TAuthUser) => Number(user.id);
+const hasOwn = (value: Record<string, unknown>, key: string) =>
+  Object.prototype.hasOwnProperty.call(value, key);
+const getPayloadValue = (payload: Record<string, unknown>, ...keys: string[]) => {
+  for (const key of keys) {
+    if (hasOwn(payload, key)) {
+      return payload[key];
+    }
+  }
+
+  return undefined;
+};
+
+const normaliseWalletBalanceFields = <T extends Record<string, unknown>>(wallet: T) => ({
+  ...wallet,
+  initial_balance: toNumber(wallet.initial_balance),
+  current_balance: toNumber(wallet.current_balance),
+}) as T;
+
+const readWalletPayload = (payload: Record<string, unknown>) => {
+  const hasName = hasOwn(payload, "name");
+  const hasType = hasOwn(payload, "type");
+  const hasStatus = hasOwn(payload, "status");
+  const hasCurrencyId = hasOwn(payload, "currencyId") || hasOwn(payload, "currency_id");
+  const hasInitialBalance = hasOwn(payload, "initialBalance") || hasOwn(payload, "initial_balance");
+  const hasCurrentBalance = hasOwn(payload, "currentBalance") || hasOwn(payload, "current_balance");
+
+  return {
+    hasName,
+    hasType,
+    hasStatus,
+    hasCurrencyId,
+    hasInitialBalance,
+    hasCurrentBalance,
+    name: getPayloadValue(payload, "name"),
+    type: getPayloadValue(payload, "type"),
+    status: getPayloadValue(payload, "status"),
+    currencyId: getPayloadValue(payload, "currencyId", "currency_id"),
+    initialBalance: getPayloadValue(payload, "initialBalance", "initial_balance"),
+    currentBalance: getPayloadValue(payload, "currentBalance", "current_balance"),
+  };
+};
 
 const getPagination = (query: TQuery) => {
   const page = Math.max(Number(query.page) || 1, 1);
@@ -302,7 +381,7 @@ const refreshWalletBalance = async (walletId: bigint) => {
   });
 
   const netAmount = transactions.reduce((sum, item) => {
-    const value = Number(item.amount);
+    const value = toNumber(item.amount);
 
     if (POSITIVE_TRANSACTION_TYPES.includes(item.transaction_type)) {
       return sum + value;
@@ -313,7 +392,7 @@ const refreshWalletBalance = async (walletId: bigint) => {
     }
 
     return sum;
-  }, Number(wallet.initial_balance));
+  }, toNumber(wallet.initial_balance));
 
   return prisma.wallets.update({
     where: { id: walletId },
@@ -911,6 +990,11 @@ export const ExpenseService = {
   },
 
   createCoupon: async (payload: Record<string, unknown>) => {
+    assertDateRange(
+      payload.startDate as string | Date | null | undefined,
+      payload.endDate as string | Date | null | undefined,
+    );
+
     const coupon = await prisma.coupons.create({
       data: {
         code: String(payload.code).toUpperCase(),
@@ -937,6 +1021,11 @@ export const ExpenseService = {
     if (!coupon) {
       throw httpError("Coupon not found", 404, "NOT_FOUND");
     }
+
+    assertDateRange(
+      (payload.startDate as string | Date | null | undefined) ?? coupon.start_date,
+      (payload.endDate as string | Date | null | undefined) ?? coupon.end_date,
+    );
 
     const updatedCoupon = await prisma.coupons.update({
       where: { id: toBigIntId(couponId) },
@@ -972,16 +1061,17 @@ export const ExpenseService = {
       },
     });
 
-    return serializeData(wallets);
+    return serializeData(wallets).map((wallet) => normaliseWalletBalanceFields(wallet));
   },
 
   createWallet: async (user: TAuthUser, payload: Record<string, unknown>) => {
     const userId = getUserId(user);
     await ensurePlanLimit(userId, "wallets");
+    const walletPayload = readWalletPayload(payload);
 
     const currency = await prisma.currencies.findUnique({
       where: {
-        id: toBigIntId(Number(payload.currencyId)),
+        id: toBigIntId(Number(walletPayload.currencyId)),
       },
     });
 
@@ -992,10 +1082,13 @@ export const ExpenseService = {
     const wallet = await prisma.wallets.create({
       data: {
         user_id: toBigIntId(userId),
-        name: String(payload.name),
-        type: String(payload.type) as "cash" | "bank" | "card" | "mobile_wallet",
-        initial_balance: toNumber(payload.initialBalance || 0),
-        current_balance: payload.currentBalance !== undefined ? toNumber(payload.currentBalance) : toNumber(payload.initialBalance || 0),
+        name: String(walletPayload.name),
+        type: String(walletPayload.type) as "cash" | "bank" | "card" | "mobile_wallet",
+        initial_balance: toNumber(walletPayload.initialBalance, 0),
+        current_balance:
+          walletPayload.hasCurrentBalance
+            ? toNumber(walletPayload.currentBalance)
+            : toNumber(walletPayload.initialBalance, 0),
         currency_id: currency.id,
       },
       include: {
@@ -1005,17 +1098,29 @@ export const ExpenseService = {
 
     await createUsageEvent(toBigIntId(userId), "wallet_created", "wallet", wallet.id);
 
-    return serializeData(wallet);
+    return normaliseWalletBalanceFields(serializeData(wallet));
   },
 
   updateWallet: async (user: TAuthUser, walletId: number, payload: Record<string, unknown>) => {
     const userId = getUserId(user);
-    await getScopedWallet(userId, walletId);
+    const existingWallet = await getScopedWallet(userId, walletId);
+    const walletPayload = readWalletPayload(payload);
 
-    if (payload.currencyId) {
+    if (
+      !walletPayload.hasName
+      && !walletPayload.hasType
+      && !walletPayload.hasStatus
+      && !walletPayload.hasCurrencyId
+      && !walletPayload.hasInitialBalance
+      && !walletPayload.hasCurrentBalance
+    ) {
+      throw httpError("No wallet fields were provided for update", 400, "VALIDATION_ERROR");
+    }
+
+    if (walletPayload.hasCurrencyId) {
       const currency = await prisma.currencies.findUnique({
         where: {
-          id: toBigIntId(Number(payload.currencyId)),
+          id: toBigIntId(Number(walletPayload.currencyId)),
         },
       });
 
@@ -1024,26 +1129,42 @@ export const ExpenseService = {
       }
     }
 
+    const shouldRefreshDerivedBalance
+      = walletPayload.hasInitialBalance && !walletPayload.hasCurrentBalance;
+
     const wallet = await prisma.wallets.update({
       where: { id: toBigIntId(walletId) },
       data: {
-        ...(payload.name ? { name: String(payload.name) } : {}),
-        ...(payload.type ? { type: String(payload.type) as "cash" | "bank" | "card" | "mobile_wallet" } : {}),
-        ...(payload.initialBalance !== undefined ? { initial_balance: toNumber(payload.initialBalance) } : {}),
-        ...(payload.currentBalance !== undefined ? { current_balance: toNumber(payload.currentBalance) } : {}),
-        ...(payload.currencyId ? { currency_id: toBigIntId(Number(payload.currencyId)) } : {}),
-        status: String(payload.status || "active"),
+        ...(walletPayload.hasName ? { name: String(walletPayload.name) } : {}),
+        ...(walletPayload.hasType
+          ? { type: String(walletPayload.type) as "cash" | "bank" | "card" | "mobile_wallet" }
+          : {}),
+        ...(walletPayload.hasInitialBalance ? { initial_balance: toNumber(walletPayload.initialBalance) } : {}),
+        ...(walletPayload.hasCurrentBalance ? { current_balance: toNumber(walletPayload.currentBalance) } : {}),
+        ...(walletPayload.hasCurrencyId ? { currency_id: toBigIntId(Number(walletPayload.currencyId)) } : {}),
+        ...(walletPayload.hasStatus ? { status: String(walletPayload.status || existingWallet.status) } : {}),
       },
       include: {
         currency: true,
       },
     });
 
-    if (payload.initialBalance !== undefined) {
+    if (shouldRefreshDerivedBalance) {
       await refreshWalletBalance(wallet.id);
     }
 
-    return serializeData(wallet);
+    if (!shouldRefreshDerivedBalance) {
+      return normaliseWalletBalanceFields(serializeData(wallet));
+    }
+
+    const refreshedWallet = await prisma.wallets.findUnique({
+      where: { id: toBigIntId(walletId) },
+      include: {
+        currency: true,
+      },
+    });
+
+    return normaliseWalletBalanceFields(serializeData(refreshedWallet || wallet));
   },
 
   deleteWallet: async (user: TAuthUser, walletId: number) => {

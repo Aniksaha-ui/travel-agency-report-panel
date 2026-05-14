@@ -1,19 +1,72 @@
 import { z } from "zod";
 
 const optionalDate = z.string().datetime().or(z.string().date()).optional();
+const walletTypeSchema = z.enum(["cash", "bank", "card", "mobile_wallet"]);
+
+const normaliseWalletBody = ({
+  initial_balance,
+  current_balance,
+  currency_id,
+  ...value
+}: {
+  initial_balance?: number;
+  current_balance?: number;
+  currency_id?: number;
+  initialBalance?: number;
+  currentBalance?: number;
+  currencyId?: number;
+  name?: string;
+  type?: "cash" | "bank" | "card" | "mobile_wallet";
+}) => ({
+  ...value,
+  initialBalance: value.initialBalance ?? initial_balance,
+  currentBalance: value.currentBalance ?? current_balance,
+  currencyId: value.currencyId ?? currency_id,
+});
+
+const walletBodySchema = z
+  .object({
+    name: z.string().min(1).optional(),
+    type: walletTypeSchema.optional(),
+    initialBalance: z.coerce.number().nonnegative().optional(),
+    initial_balance: z.coerce.number().nonnegative().optional(),
+    currentBalance: z.coerce.number().nonnegative().optional(),
+    current_balance: z.coerce.number().nonnegative().optional(),
+    currencyId: z.coerce.number().int().positive().optional(),
+    currency_id: z.coerce.number().int().positive().optional(),
+  })
+  .transform(normaliseWalletBody);
 
 const createWalletValidationSchema = z.object({
-  body: z.object({
-    name: z.string().min(1),
-    type: z.enum(["cash", "bank", "card", "mobile_wallet"]),
-    initialBalance: z.number().nonnegative().optional(),
-    currentBalance: z.number().nonnegative().optional(),
-    currencyId: z.number().int().positive(),
+  body: walletBodySchema.superRefine((value, context) => {
+    if (!value.name) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["name"],
+        message: "Wallet name is required",
+      });
+    }
+
+    if (!value.type) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["type"],
+        message: "Wallet type is required",
+      });
+    }
+
+    if (value.currencyId === undefined) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["currencyId"],
+        message: "Currency is required",
+      });
+    }
   }),
 });
 
 const updateWalletValidationSchema = z.object({
-  body: createWalletValidationSchema.shape.body.partial(),
+  body: walletBodySchema,
 });
 
 const createCategoryValidationSchema = z.object({
@@ -242,23 +295,55 @@ const createSubscriptionValidationSchema = z.object({
   }),
 });
 
+const couponBodyValidationSchema = z.object({
+  code: z.string().min(1),
+  title: z.string().min(1),
+  description: z.string().optional(),
+  discountType: z.enum(["flat", "percentage"]),
+  discountValue: z.number().positive(),
+  maxDiscountAmount: z.number().positive().optional(),
+  usageLimit: z.number().int().positive().optional(),
+  startDate: optionalDate,
+  endDate: optionalDate,
+  status: z.string().optional(),
+});
+
 const createCouponValidationSchema = z.object({
-  body: z.object({
-    code: z.string().min(1),
-    title: z.string().min(1),
-    description: z.string().optional(),
-    discountType: z.enum(["flat", "percentage"]),
-    discountValue: z.number().positive(),
-    maxDiscountAmount: z.number().positive().optional(),
-    usageLimit: z.number().int().positive().optional(),
-    startDate: optionalDate,
-    endDate: optionalDate,
-    status: z.string().optional(),
+  body: couponBodyValidationSchema.superRefine((value, context) => {
+    if (!value.startDate || !value.endDate) {
+      return;
+    }
+
+    const startDate = new Date(value.startDate);
+    const endDate = new Date(value.endDate);
+
+    if (startDate.getTime() > endDate.getTime()) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endDate"],
+        message: "End date must be on or after the start date",
+      });
+    }
   }),
 });
 
 const updateCouponValidationSchema = z.object({
-  body: createCouponValidationSchema.shape.body.partial(),
+  body: couponBodyValidationSchema.partial().superRefine((value, context) => {
+    if (!value.startDate || !value.endDate) {
+      return;
+    }
+
+    const startDate = new Date(value.startDate);
+    const endDate = new Date(value.endDate);
+
+    if (startDate.getTime() > endDate.getTime()) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["endDate"],
+        message: "End date must be on or after the start date",
+      });
+    }
+  }),
 });
 
 const createPlanValidationSchema = z.object({

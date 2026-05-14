@@ -8,6 +8,7 @@ const requireRole = (...roles: string[]) => {
     if (!user?.role || !roles.includes(user.role)) {
       return sendResponse(res, {
         success: false,
+        statusCode: 403,
         message: "Forbidden: You do not have permission to access this resource",
         data: null,
         error: "FORBIDDEN",

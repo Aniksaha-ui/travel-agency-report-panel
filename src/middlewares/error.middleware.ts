@@ -2,7 +2,10 @@ import { Request, Response, NextFunction } from "express";
 import logger from "../utils/logger.js";
 
 export const errorMiddleware = (err: any, req: Request, res: Response, next: NextFunction) => {
-  const statusCode = err.statusCode || 500;
+  const derivedStatusCode
+    = err?.statusCode
+    || (err?.name === "ZodError" || err?.name === "ValidationError" ? 400 : 500);
+  const statusCode = derivedStatusCode;
   const message = err.message || "Internal Server Error";
 
   logger.error(message, {
@@ -19,7 +22,7 @@ export const errorMiddleware = (err: any, req: Request, res: Response, next: Nex
     meta: null,
     error: {
       code: err.code || "INTERNAL_SERVER_ERROR",
-      details: err.details || message,
+      details: err.details || err.issues || err.errors || message,
     },
   });
 };
