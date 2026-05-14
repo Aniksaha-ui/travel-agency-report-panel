@@ -114,6 +114,194 @@ const normaliseWalletBalanceFields = <T extends Record<string, unknown>>(wallet:
   current_balance: toNumber(wallet.current_balance),
 }) as T;
 
+const normaliseCurrencyRecord = <T extends Record<string, unknown>>(currency: T) => ({
+  ...currency,
+  decimalPlaces: currency.decimal_places,
+  isActive: currency.is_active,
+  createdAt: currency.created_at,
+  updatedAt: currency.updated_at,
+}) as T & {
+  decimalPlaces: unknown;
+  isActive: unknown;
+  createdAt: unknown;
+  updatedAt: unknown;
+};
+
+const normaliseCategoryRecord = <T extends Record<string, unknown>>(category: T) => ({
+  ...category,
+  userId: category.user_id,
+  parentId: category.parent_id,
+  isTaxDeductible: category.is_tax_deductible,
+  createdAt: category.created_at,
+  updatedAt: category.updated_at,
+}) as T & {
+  userId: unknown;
+  parentId: unknown;
+  isTaxDeductible: unknown;
+  createdAt: unknown;
+  updatedAt: unknown;
+};
+
+const normalisePaymentMethodRecord = <T extends Record<string, unknown>>(paymentMethod: T) => ({
+  ...paymentMethod,
+  userId: paymentMethod.user_id,
+  createdAt: paymentMethod.created_at,
+  updatedAt: paymentMethod.updated_at,
+}) as T & {
+  userId: unknown;
+  createdAt: unknown;
+  updatedAt: unknown;
+};
+
+const normaliseTagRecord = <T extends Record<string, unknown>>(tag: T) => ({
+  ...tag,
+  userId: tag.user_id,
+  createdAt: tag.created_at,
+  updatedAt: tag.updated_at,
+}) as T & {
+  userId: unknown;
+  createdAt: unknown;
+  updatedAt: unknown;
+};
+
+const normaliseAttachmentRecord = <T extends Record<string, unknown>>(attachment: T) => ({
+  ...attachment,
+  transactionId: attachment.transaction_id,
+  fileUrl: attachment.file_url,
+  fileName: attachment.file_name,
+  fileType: attachment.file_type,
+  fileSize: attachment.file_size,
+  uploadedAt: attachment.uploaded_at,
+}) as T & {
+  transactionId: unknown;
+  fileUrl: unknown;
+  fileName: unknown;
+  fileType: unknown;
+  fileSize: unknown;
+  uploadedAt: unknown;
+};
+
+const normaliseTransactionTagRecord = <T extends Record<string, unknown>>(transactionTag: T) => ({
+  ...transactionTag,
+  transactionId: transactionTag.transaction_id,
+  tagId: transactionTag.tag_id,
+  tag:
+    transactionTag.tag && typeof transactionTag.tag === "object"
+      ? normaliseTagRecord(transactionTag.tag as Record<string, unknown>)
+      : transactionTag.tag,
+}) as T & {
+  transactionId: unknown;
+  tagId: unknown;
+  tag: unknown;
+};
+
+const normaliseWalletRelation = <T extends Record<string, unknown>>(wallet: T) => {
+  const normalisedWallet = normaliseWalletBalanceFields(wallet);
+
+  return {
+    ...normalisedWallet,
+    userId: normalisedWallet.user_id,
+    initialBalance: normalisedWallet.initial_balance,
+    currentBalance: normalisedWallet.current_balance,
+    currencyId: normalisedWallet.currency_id,
+    createdAt: normalisedWallet.created_at,
+    updatedAt: normalisedWallet.updated_at,
+    currency:
+      normalisedWallet.currency && typeof normalisedWallet.currency === "object"
+        ? normaliseCurrencyRecord(normalisedWallet.currency as Record<string, unknown>)
+        : normalisedWallet.currency,
+  } as T & {
+    userId: unknown;
+    initialBalance: unknown;
+    currentBalance: unknown;
+    currencyId: unknown;
+    createdAt: unknown;
+    updatedAt: unknown;
+    currency: unknown;
+  };
+};
+
+const normaliseTransactionRecord = <T extends Record<string, unknown>>(transaction: T) => {
+  const attachments = Array.isArray(transaction.attachments)
+    ? transaction.attachments.map((attachment) =>
+        normaliseAttachmentRecord(attachment as Record<string, unknown>),
+      )
+    : transaction.attachments;
+  const tags = Array.isArray(transaction.tags)
+    ? transaction.tags.map((tag) => normaliseTransactionTagRecord(tag as Record<string, unknown>))
+    : transaction.tags;
+  const paymentMethod =
+    transaction.payment_method && typeof transaction.payment_method === "object"
+      ? normalisePaymentMethodRecord(transaction.payment_method as Record<string, unknown>)
+      : transaction.payment_method;
+
+  return {
+    ...transaction,
+    userId: transaction.user_id,
+    walletId: transaction.wallet_id,
+    categoryId: transaction.category_id,
+    paymentMethodId: transaction.payment_method_id,
+    currencyId: transaction.currency_id,
+    transactionType: transaction.transaction_type,
+    convertedAmount: transaction.converted_amount,
+    exchangeRate: transaction.exchange_rate,
+    transactionDate: transaction.transaction_date,
+    dueDate: transaction.due_date,
+    merchantName: transaction.merchant_name,
+    isRecurring: transaction.is_recurring,
+    isTaxRelated: transaction.is_tax_related,
+    receiptScanStatus: transaction.receipt_scan_status,
+    createdAt: transaction.created_at,
+    updatedAt: transaction.updated_at,
+    wallet:
+      transaction.wallet && typeof transaction.wallet === "object"
+        ? normaliseWalletRelation(transaction.wallet as Record<string, unknown>)
+        : transaction.wallet,
+    category:
+      transaction.category && typeof transaction.category === "object"
+        ? normaliseCategoryRecord(transaction.category as Record<string, unknown>)
+        : transaction.category,
+    payment_method: paymentMethod,
+    paymentMethod,
+    currency:
+      transaction.currency && typeof transaction.currency === "object"
+        ? normaliseCurrencyRecord(transaction.currency as Record<string, unknown>)
+        : transaction.currency,
+    attachments,
+    tags,
+    tagIds: Array.isArray(tags)
+      ? tags
+          .map((tag) => (tag as Record<string, unknown>).tagId ?? (tag as Record<string, unknown>).tag_id)
+          .filter((tagId) => tagId !== undefined)
+      : [],
+  } as T & {
+    userId: unknown;
+    walletId: unknown;
+    categoryId: unknown;
+    paymentMethodId: unknown;
+    currencyId: unknown;
+    transactionType: unknown;
+    convertedAmount: unknown;
+    exchangeRate: unknown;
+    transactionDate: unknown;
+    dueDate: unknown;
+    merchantName: unknown;
+    isRecurring: unknown;
+    isTaxRelated: unknown;
+    receiptScanStatus: unknown;
+    createdAt: unknown;
+    updatedAt: unknown;
+    wallet: unknown;
+    category: unknown;
+    payment_method: unknown;
+    paymentMethod: unknown;
+    currency: unknown;
+    attachments: unknown;
+    tags: unknown;
+    tagIds: unknown[];
+  };
+};
+
 const readWalletPayload = (payload: Record<string, unknown>) => {
   const hasName = hasOwn(payload, "name");
   const hasType = hasOwn(payload, "type");
@@ -138,9 +326,9 @@ const readWalletPayload = (payload: Record<string, unknown>) => {
   };
 };
 
-const getPagination = (query: TQuery) => {
+const getPagination = (query: TQuery, defaultLimit = 10) => {
   const page = Math.max(Number(query.page) || 1, 1);
-  const limit = Math.max(Number(query.limit) || 10, 1);
+  const limit = Math.max(Number(query.limit) || defaultLimit, 1);
 
   return {
     page,
@@ -376,12 +564,13 @@ const refreshWalletBalance = async (walletId: bigint) => {
     where: { wallet_id: walletId },
     select: {
       amount: true,
+      converted_amount: true,
       transaction_type: true,
     },
   });
 
   const netAmount = transactions.reduce((sum, item) => {
-    const value = toNumber(item.amount);
+    const value = toNumber(item.converted_amount, toNumber(item.amount));
 
     if (POSITIVE_TRANSACTION_TYPES.includes(item.transaction_type)) {
       return sum + value;
@@ -567,7 +756,8 @@ const fetchDetailedTransaction = async (transactionId: bigint) => {
     },
   });
 
-  return serializeData(transaction);
+  const serialisedTransaction = serializeData(transaction);
+  return serialisedTransaction ? normaliseTransactionRecord(serialisedTransaction) : null;
 };
 
 const getTransactionsForRange = async (userId: number, start: Date, end: Date) => {
@@ -1466,16 +1656,24 @@ export const ExpenseService = {
 
   listTransactions: async (user: TAuthUser, query: TQuery) => {
     const userId = getUserId(user);
-    const { page, limit, skip } = getPagination(query);
-    const dateRange = getQueryDateRange(query);
+    const { page, limit, skip } = getPagination(query, 20);
+    const hasDateFilter =
+      query.startDate !== undefined ||
+      query.endDate !== undefined ||
+      query.month !== undefined ||
+      query.year !== undefined;
 
     const where: Record<string, unknown> = {
       user_id: toBigIntId(userId),
-      transaction_date: {
+    };
+
+    if (hasDateFilter) {
+      const dateRange = getQueryDateRange(query);
+      where.transaction_date = {
         gte: dateRange.start,
         lte: dateRange.end,
-      },
-    };
+      };
+    }
 
     if (query.search) {
       where.OR = [
@@ -1550,7 +1748,7 @@ export const ExpenseService = {
 
     return {
       meta: buildMeta(page, limit, total),
-      data: serializeData(transactions),
+      data: serializeData(transactions).map((transaction) => normaliseTransactionRecord(transaction)),
     };
   },
 
@@ -1599,8 +1797,14 @@ export const ExpenseService = {
           currency_id: toOptionalBigIntId(payload.currencyId as number) || wallet.currency_id,
           transaction_type: String(payload.transactionType) as "income" | "expense" | "transfer" | "reimbursement",
           amount: toNumber(payload.amount),
-          converted_amount: payload.convertedAmount !== undefined ? toNumber(payload.convertedAmount) : undefined,
-          exchange_rate: payload.exchangeRate !== undefined ? toNumber(payload.exchangeRate) : undefined,
+          converted_amount:
+            payload.convertedAmount !== undefined && payload.convertedAmount !== null
+              ? toNumber(payload.convertedAmount)
+              : undefined,
+          exchange_rate:
+            payload.exchangeRate !== undefined && payload.exchangeRate !== null
+              ? toNumber(payload.exchangeRate)
+              : undefined,
           transaction_date: toDate(payload.transactionDate as string),
           due_date: toOptionalDate(payload.dueDate as string),
           note: payload.note ? String(payload.note) : undefined,
@@ -1674,11 +1878,11 @@ export const ExpenseService = {
       await getScopedWallet(userId, Number(payload.walletId));
     }
 
-    if (payload.categoryId) {
+    if (payload.categoryId !== undefined && payload.categoryId !== null) {
       await getScopedCategory(userId, Number(payload.categoryId));
     }
 
-    if (payload.paymentMethodId) {
+    if (payload.paymentMethodId !== undefined && payload.paymentMethodId !== null) {
       await getScopedPaymentMethod(userId, Number(payload.paymentMethodId));
     }
 
@@ -1691,9 +1895,16 @@ export const ExpenseService = {
         },
         data: {
           ...(payload.walletId ? { wallet_id: toBigIntId(Number(payload.walletId)) } : {}),
-          ...(payload.categoryId !== undefined ? { category_id: toOptionalBigIntId(Number(payload.categoryId)) ?? null } : {}),
+          ...(payload.categoryId !== undefined
+            ? {
+                category_id: payload.categoryId === null ? null : toBigIntId(Number(payload.categoryId)),
+              }
+            : {}),
           ...(payload.paymentMethodId !== undefined
-            ? { payment_method_id: toOptionalBigIntId(Number(payload.paymentMethodId)) ?? null }
+            ? {
+                payment_method_id:
+                  payload.paymentMethodId === null ? null : toBigIntId(Number(payload.paymentMethodId)),
+              }
             : {}),
           ...(payload.currencyId ? { currency_id: toBigIntId(Number(payload.currencyId)) } : {}),
           ...(payload.transactionType
@@ -1707,10 +1918,20 @@ export const ExpenseService = {
             : {}),
           ...(payload.amount !== undefined ? { amount: toNumber(payload.amount) } : {}),
           ...(payload.convertedAmount !== undefined
-            ? { converted_amount: payload.convertedAmount === null ? null : toNumber(payload.convertedAmount) }
+            ? {
+                converted_amount:
+                  payload.convertedAmount === null || payload.convertedAmount === ""
+                    ? null
+                    : toNumber(payload.convertedAmount),
+              }
             : {}),
           ...(payload.exchangeRate !== undefined
-            ? { exchange_rate: payload.exchangeRate === null ? null : toNumber(payload.exchangeRate) }
+            ? {
+                exchange_rate:
+                  payload.exchangeRate === null || payload.exchangeRate === ""
+                    ? null
+                    : toNumber(payload.exchangeRate),
+              }
             : {}),
           ...(payload.transactionDate ? { transaction_date: toDate(payload.transactionDate as string) } : {}),
           ...(payload.dueDate !== undefined ? { due_date: toOptionalDate(payload.dueDate as string) ?? null } : {}),

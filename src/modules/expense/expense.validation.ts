@@ -1,7 +1,118 @@
 import { z } from "zod";
 
-const optionalDate = z.string().datetime().or(z.string().date()).optional();
+const dateInputSchema = z.string().datetime().or(z.string().date());
+const optionalDate = dateInputSchema.optional();
 const walletTypeSchema = z.enum(["cash", "bank", "card", "mobile_wallet"]);
+const hasOwn = (value: Record<string, unknown>, key: string) =>
+  Object.prototype.hasOwnProperty.call(value, key);
+const pickAliasedValue = (value: Record<string, unknown>, camelKey: string, snakeKey: string) => {
+  if (hasOwn(value, camelKey)) {
+    return value[camelKey];
+  }
+
+  if (hasOwn(value, snakeKey)) {
+    return value[snakeKey];
+  }
+
+  return undefined;
+};
+const parseOptionalValue = (value: unknown) => {
+  if (value === "" || value === null || value === undefined) {
+    return undefined;
+  }
+
+  return value;
+};
+const optionalPositiveIdSchema = z.preprocess((value) => {
+  if (value === "" || value === null || value === undefined) {
+    return undefined;
+  }
+
+  const parsedValue = Number(value);
+
+  if (!Number.isFinite(parsedValue)) {
+    return value;
+  }
+
+  if (parsedValue === 0) {
+    return undefined;
+  }
+
+  if (!Number.isInteger(parsedValue) || parsedValue < 0) {
+    return value;
+  }
+
+  return parsedValue;
+}, z.number().int().positive().optional());
+const clearablePositiveIdSchema = z.preprocess((value) => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === "" || value === null) {
+    return null;
+  }
+
+  const parsedValue = Number(value);
+
+  if (!Number.isFinite(parsedValue)) {
+    return value;
+  }
+
+  if (parsedValue === 0) {
+    return null;
+  }
+
+  if (!Number.isInteger(parsedValue) || parsedValue < 0) {
+    return value;
+  }
+
+  return parsedValue;
+}, z.number().int().positive().nullable().optional());
+const clearablePositiveNumberSchema = z.preprocess((value) => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === "" || value === null) {
+    return null;
+  }
+
+  const parsedValue = Number(value);
+
+  return Number.isFinite(parsedValue) ? parsedValue : value;
+}, z.number().positive().nullable().optional());
+const optionalBooleanSchema = z.preprocess((value) => {
+  if (value === "" || value === null || value === undefined) {
+    return undefined;
+  }
+
+  if (typeof value === "string") {
+    const normalisedValue = value.trim().toLowerCase();
+
+    if (normalisedValue === "true" || normalisedValue === "1") {
+      return true;
+    }
+
+    if (normalisedValue === "false" || normalisedValue === "0") {
+      return false;
+    }
+  }
+
+  return value;
+}, z.boolean().optional());
+const optionalTransactionDateSchema = z.preprocess(parseOptionalValue, dateInputSchema.optional());
+const clearableDateSchema = z.preprocess((value) => {
+  if (value === undefined) {
+    return undefined;
+  }
+
+  if (value === "" || value === null) {
+    return null;
+  }
+
+  return value;
+}, dateInputSchema.nullable().optional());
 
 const normaliseWalletBody = ({
   initial_balance,
@@ -115,31 +226,173 @@ const attachmentSchema = z.object({
   fileSize: z.number().int().nonnegative().optional(),
 });
 
-const createTransactionValidationSchema = z.object({
-  body: z.object({
-    walletId: z.number().int().positive(),
-    categoryId: z.number().int().positive().optional(),
-    paymentMethodId: z.number().int().positive().optional(),
-    currencyId: z.number().int().positive().optional(),
-    transactionType: z.enum(["income", "expense", "transfer", "reimbursement"]),
-    amount: z.number().positive(),
-    convertedAmount: z.number().positive().optional(),
-    exchangeRate: z.number().positive().optional(),
-    transactionDate: z.string().datetime().or(z.string().date()),
-    dueDate: optionalDate,
+const transactionTypeSchema = z.enum(["income", "expense", "transfer", "reimbursement"]);
+const optionalTransactionTypeSchema = z.preprocess(parseOptionalValue, transactionTypeSchema.optional());
+
+type TTransactionBodyInput = Record<string, unknown> & {
+  walletId?: number;
+  wallet_id?: number;
+  categoryId?: number | null;
+  category_id?: number | null;
+  paymentMethodId?: number | null;
+  payment_method_id?: number | null;
+  currencyId?: number;
+  currency_id?: number;
+  transactionType?: "income" | "expense" | "transfer" | "reimbursement";
+  transaction_type?: "income" | "expense" | "transfer" | "reimbursement";
+  amount?: number;
+  convertedAmount?: number | null;
+  converted_amount?: number | null;
+  exchangeRate?: number | null;
+  exchange_rate?: number | null;
+  transactionDate?: string;
+  transaction_date?: string;
+  dueDate?: string | null;
+  due_date?: string | null;
+  note?: string;
+  merchantName?: string;
+  merchant_name?: string;
+  location?: string;
+  isRecurring?: boolean;
+  is_recurring?: boolean;
+  isTaxRelated?: boolean;
+  is_tax_related?: boolean;
+  receiptScanStatus?: string;
+  receipt_scan_status?: string;
+  tagIds?: number[];
+  tag_ids?: number[];
+  attachments?: Array<{
+    fileUrl: string;
+    fileName?: string;
+    fileType: string;
+    fileSize?: number;
+  }>;
+};
+
+const normaliseTransactionBody = (input: TTransactionBodyInput) => {
+  const {
+    wallet_id,
+    category_id,
+    payment_method_id,
+    currency_id,
+    transaction_type,
+    converted_amount,
+    exchange_rate,
+    transaction_date,
+    due_date,
+    merchant_name,
+    is_recurring,
+    is_tax_related,
+    receipt_scan_status,
+    tag_ids,
+    ...value
+  } = input;
+
+  return {
+    ...value,
+    walletId: pickAliasedValue(input, "walletId", "wallet_id") as number | undefined,
+    categoryId: pickAliasedValue(input, "categoryId", "category_id") as number | null | undefined,
+    paymentMethodId: pickAliasedValue(input, "paymentMethodId", "payment_method_id") as
+      | number
+      | null
+      | undefined,
+    currencyId: pickAliasedValue(input, "currencyId", "currency_id") as number | undefined,
+    transactionType: pickAliasedValue(input, "transactionType", "transaction_type") as
+      | "income"
+      | "expense"
+      | "transfer"
+      | "reimbursement"
+      | undefined,
+    convertedAmount: pickAliasedValue(input, "convertedAmount", "converted_amount") as
+      | number
+      | null
+      | undefined,
+    exchangeRate: pickAliasedValue(input, "exchangeRate", "exchange_rate") as number | null | undefined,
+    transactionDate: pickAliasedValue(input, "transactionDate", "transaction_date") as string | undefined,
+    dueDate: pickAliasedValue(input, "dueDate", "due_date") as string | null | undefined,
+    merchantName: pickAliasedValue(input, "merchantName", "merchant_name") as string | undefined,
+    isRecurring: pickAliasedValue(input, "isRecurring", "is_recurring") as boolean | undefined,
+    isTaxRelated: pickAliasedValue(input, "isTaxRelated", "is_tax_related") as boolean | undefined,
+    receiptScanStatus: pickAliasedValue(input, "receiptScanStatus", "receipt_scan_status") as string | undefined,
+    tagIds: pickAliasedValue(input, "tagIds", "tag_ids") as number[] | undefined,
+  };
+};
+
+const transactionBodySchema = z
+  .object({
+    walletId: optionalPositiveIdSchema,
+    wallet_id: optionalPositiveIdSchema,
+    categoryId: clearablePositiveIdSchema,
+    category_id: clearablePositiveIdSchema,
+    paymentMethodId: clearablePositiveIdSchema,
+    payment_method_id: clearablePositiveIdSchema,
+    currencyId: optionalPositiveIdSchema,
+    currency_id: optionalPositiveIdSchema,
+    transactionType: optionalTransactionTypeSchema,
+    transaction_type: optionalTransactionTypeSchema,
+    amount: z.coerce.number().positive().optional(),
+    convertedAmount: clearablePositiveNumberSchema,
+    converted_amount: clearablePositiveNumberSchema,
+    exchangeRate: clearablePositiveNumberSchema,
+    exchange_rate: clearablePositiveNumberSchema,
+    transactionDate: optionalTransactionDateSchema,
+    transaction_date: optionalTransactionDateSchema,
+    dueDate: clearableDateSchema,
+    due_date: clearableDateSchema,
     note: z.string().optional(),
     merchantName: z.string().optional(),
+    merchant_name: z.string().optional(),
     location: z.string().optional(),
-    isRecurring: z.boolean().optional(),
-    isTaxRelated: z.boolean().optional(),
+    isRecurring: optionalBooleanSchema,
+    is_recurring: optionalBooleanSchema,
+    isTaxRelated: optionalBooleanSchema,
+    is_tax_related: optionalBooleanSchema,
     receiptScanStatus: z.string().optional(),
-    tagIds: z.array(z.number().int().positive()).optional(),
+    receipt_scan_status: z.string().optional(),
+    tagIds: z.array(z.coerce.number().int().positive()).optional(),
+    tag_ids: z.array(z.coerce.number().int().positive()).optional(),
     attachments: z.array(attachmentSchema).optional(),
+  })
+  .transform(normaliseTransactionBody);
+
+const createTransactionValidationSchema = z.object({
+  body: transactionBodySchema.superRefine((value, context) => {
+    if (!value.walletId) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["walletId"],
+        message: "Wallet is required",
+      });
+    }
+
+    if (!value.transactionType) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["transactionType"],
+        message: "Transaction type is required",
+      });
+    }
+
+    if (value.amount === undefined) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["amount"],
+        message: "Amount is required",
+      });
+    }
+
+    if (!value.transactionDate) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["transactionDate"],
+        message: "Transaction date is required",
+      });
+    }
   }),
 });
 
 const updateTransactionValidationSchema = z.object({
-  body: createTransactionValidationSchema.shape.body.partial(),
+  body: transactionBodySchema,
 });
 
 const createBudgetValidationSchema = z.object({
