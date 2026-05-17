@@ -18,3 +18,4 @@ Fresh Node.js backend starter using Express, Prisma, and MySQL.
 - After introspection, Prisma will generate models based on the live database
 - Some legacy MyISAM tables may not expose relations the same way as InnoDB tables, so a few relations may need manual cleanup in `prisma/schema.prisma`
 - The current database includes `hotels.status` as `enum('0','1')`; Prisma does not handle those numeric enum labels well, so this project maps that field as a `String`
+- Frontend amount semantics are documented in `docs/frontend-amount-guideline.md`

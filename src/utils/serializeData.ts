@@ -1,9 +1,8 @@
-const isDecimalLike = (value: unknown) =>
+const isDecimalLike = (value: unknown): value is { toNumber: () => number } =>
   typeof value === "object" &&
   value !== null &&
-  "toString" in value &&
-  typeof (value as { toString: () => string }).toString === "function" &&
-  (value as { constructor?: { name?: string } }).constructor?.name === "Decimal";
+  "toNumber" in value &&
+  typeof (value as { toNumber?: unknown }).toNumber === "function";
 
 const serializeData = <T>(value: T): T => {
   if (typeof value === "bigint") {
@@ -11,7 +10,7 @@ const serializeData = <T>(value: T): T => {
   }
 
   if (isDecimalLike(value)) {
-    return Number((value as { toString: () => string }).toString()) as T;
+    return value.toNumber() as T;
   }
 
   if (Array.isArray(value)) {

@@ -1,8 +1,11 @@
 const assert = require("node:assert/strict");
 
+const { Decimal } = require("@prisma/client/runtime/library");
 const { ExpenseValidation } = require("../dist/modules/expense/expense.validation.js");
 const { ExpenseService } = require("../dist/modules/expense/expense.service.js");
 const { prisma } = require("../dist/prisma/prisma.client.js");
+const serializeData = require("../dist/utils/serializeData.js").default;
+const sendResponse = require("../dist/utils/sendResponse.js").default;
 
 const snapshotPrisma = () => ({
   expenseTransactionsFindFirst: prisma.expense_transactions.findFirst,
@@ -349,7 +352,59 @@ const assertWalletBalancesUseConvertedAmounts = async () => {
   });
 };
 
+const assertSerializeDataNormalizesPrismaDecimals = () => {
+  const result = serializeData({
+    price: new Decimal("14.99"),
+    nested: [{ amount: new Decimal("29.99") }],
+  });
+
+  assert.equal(result.price, 14.99);
+  assert.equal(result.nested[0].amount, 29.99);
+};
+
+const assertSendResponseNormalizesSharedPayloads = () => {
+  const response = {
+    statusCode: 200,
+    body: null,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.body = payload;
+      return this;
+    },
+  };
+
+  sendResponse(response, {
+    success: true,
+    statusCode: 201,
+    message: "Created",
+    meta: {
+      page: 1,
+      limit: 10,
+      total: 1,
+      totalPage: 1,
+    },
+    data: {
+      id: 5n,
+      price: new Decimal("14.99"),
+      nested: [{ amount: new Decimal("29.99") }],
+    },
+    error: null,
+  });
+
+  assert.equal(response.statusCode, 201);
+  assert.equal(response.body.data.id, 5);
+  assert.equal(response.body.data.price, 14.99);
+  assert.equal(response.body.data.nested[0].amount, 29.99);
+  assert.equal(response.body.meta.total, 1);
+  assert.equal(response.body.error, null);
+};
+
 const main = async () => {
+  assertSerializeDataNormalizesPrismaDecimals();
+  assertSendResponseNormalizesSharedPayloads();
   assertTransactionValidationNormalizesFormPayloads();
   assertTransactionValidationRejectsInvalidOptionalFields();
   await assertTransactionListUsesFormFriendlyFields();

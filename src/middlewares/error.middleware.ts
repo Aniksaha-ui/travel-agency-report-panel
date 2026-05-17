@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import logger from "../utils/logger.js";
+import sendResponse from "../utils/sendResponse.js";
 
 export const errorMiddleware = (err: any, req: Request, res: Response, next: NextFunction) => {
   const derivedStatusCode
@@ -15,11 +16,12 @@ export const errorMiddleware = (err: any, req: Request, res: Response, next: Nex
     error: err,
   });
 
-  res.status(statusCode).json({
+  sendResponse(res, {
     success: false,
+    statusCode,
     message,
     data: null,
-    meta: null,
+    meta: undefined,
     error: {
       code: err.code || "INTERNAL_SERVER_ERROR",
       details: err.details || err.issues || err.errors || message,
